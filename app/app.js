@@ -357,10 +357,10 @@ function renderMemory() {
     const fl = firstL ? last.lessons.find(x => x.lesson === firstL.lesson) : null;
     figs.push([pct(last.overall.omni), `omnilearn on every lesson so far`, "var(--ink)"]);
     figs.push([pct(last.overall.plain), `plain network on the same quiz`, "var(--ink3)"]);
-    if (fl && H.length > 1) figs.push([`${pct(fl.omni)} vs ${pct(fl.plain)}`, `on the first lesson, ${fl.lesson}, today`, colorOf(fl.lesson)]);
+    if (fl && H.length > 1) figs.push([`${pct(fl.omni)} vs ${pct(fl.plain)}`, `on the first lesson, ${fl.lesson}, today`, colorOf(fl.lesson), "wide"]);
   }
   if (S.stats.classes) figs.push([(S.stats.memoryBytes / 1e6).toFixed(1) + " MB", "memory, the same size every lesson adds to", "var(--ink)"], ["0", `drawings kept, out of ${S.stats.drawingsSeen.toLocaleString()} seen`, "var(--ink)"]);
-  $("figs").innerHTML = figs.map(([b, s, c]) => `<div class="fig" style="--c:${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+  $("figs").innerHTML = figs.map(([b, s, c, w]) => `<div class="fig ${w || ""}" style="--c:${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
   drawChart(); renderMaps();
 }
 function drawChart() {
@@ -486,7 +486,7 @@ function flyIn(j) {
 
 /* ---------- toast ---------- */
 let tt = 0;
-function toast(msg, c) { const t = $("toast"); t.textContent = msg; t.style.setProperty("--c", c || "var(--ink)"); t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 3800); }
+function toast(msg, c) { const t = $("toast"); t.textContent = msg; t.style.setProperty("--c", c || "var(--ink)"); t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 3200); }
 
 /* ---------- correction picker ---------- */
 function openPick() {
