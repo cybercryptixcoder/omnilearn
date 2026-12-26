@@ -208,8 +208,8 @@
     }
     // memory: upper triangle of G, plus per-category sums. Nothing else about past drawings is kept.
     const G = new Float64Array(Dm * Dm);
-    let classes = [], lessons = [], W = null, updates = 0, drawingsSeen = 0; // W: Dm x K (row-major by j then k)
-    const plain = PlainNet(dim, 128, 512, 7);
+    let classes = [], lessons = [], W = null, updates = 0, drawingsSeen = 0, plainSlots = 0; // W: Dm x K (row-major by j then k)
+    let plain = PlainNet(dim, 128, 512, 7);
     const listeners = [];
     function emit(ev) { for (const f of listeners) try { f(ev); } catch (e) { } }
 
@@ -242,17 +242,17 @@
       const plainX = [], plainY = [];
       for (const it of items) {
         let c = classes.find(c => c.label === it.label);
-        if (!c) { c = { label: it.label, lesson: lessonName, sum: new Float64Array(Dm), n: 0, w: 0, source: lesson.source, images: [] }; classes.push(c); }
+        if (!c) { c = { label: it.label, lesson: lessonName, sum: new Float64Array(Dm), n: 0, w: 0, source: lesson.source, images: [], pi: plainSlots++ }; classes.push(c); }
         const H = it.feats.map(expand), w = REF_N / Math.max(H.length, 1) * (o.weight || 1); // every category counts the same
         addToMemory(H, w);
         for (const h of H) for (let j = 0; j < Dm; j++) c.sum[j] += w * h[j];
         c.n += H.length; c.w = w; if (it.images) c.images.push(...it.images.slice(0, 8));
         lesson.labels.push(it.label); lesson.examples += H.length; drawingsSeen += H.length;
-        const ci = classes.indexOf(c); for (const f of it.feats) { plainX.push(f); plainY.push(ci); }
+        for (const f of it.feats) { plainX.push(f); plainY.push(c.pi); }
         if (o.yield) await new Promise(r => setTimeout(r, 0));
       }
       const t1 = now(); solve(); const t2 = now();
-      plain.grow(classes.length); plain.train(plainX, plainY, o.plainSteps || 150);
+      plain.grow(plainSlots); plain.train(plainX, plainY, o.plainSteps || 150);
       updates++; lessons.push(lesson); lesson.ms = { memory: t1 - t0, solve: t2 - t1, plain: now() - t2 };
       emit({ type: "teach", lesson }); return lesson;
     }
@@ -270,7 +270,7 @@
     function plainPredict(f, top = 5) {
       if (!classes.length) return [];
       const p = plain.probs(f);
-      return Array.from(p, (v, k) => ({ label: classes[k].label, lesson: classes[k].lesson, p: v, k })).sort((a, b) => b.p - a.p).slice(0, top);
+      return classes.map((c, k) => ({ label: c.label, lesson: c.lesson, p: p[c.pi], k })).sort((a, b) => b.p - a.p).slice(0, top);
     }
     // exact unlearning: subtract that category's contribution (needs its drawings again; the app re-reads them)
     function forget(label, feats) {
@@ -307,7 +307,7 @@
           if (!feats) { const c = classes[ci]; if (c.quiz) feats = c.quiz; else continue; }
           for (const f of feats) {
             row.n++; if (predict(f, 1)[0].k === ci) row.omni++;
-            const pp = plain.probs(f); let b = 0; for (let k = 1; k < pp.length; k++) if (pp[k] > pp[b]) b = k; if (b === ci) row.plain++;
+            const pp = plain.probs(f); let b = 0; for (let k = 1; k < pp.length; k++) if (pp[k] > pp[b]) b = k; if (b === classes[ci].pi) row.plain++;
           }
         }
         if (row.n) { res.overall.omni += row.omni; res.overall.plain += row.plain; res.overall.n += row.n; row.omni /= row.n; row.plain /= row.n; res.lessons.push(row); }
@@ -320,7 +320,7 @@
       const opts = variations ? JITTER : [{}];
       return opts.map(o => { const img = rasterize(strokes, o); return { img, f: baseFeatures(img) }; });
     }
-    function reset() { G.fill(0); classes = []; lessons = []; W = null; updates = 0; drawingsSeen = 0; emit({ type: "reset" }); }
+    function reset() { G.fill(0); plainSlots = 0; plain = PlainNet(dim, 128, 512, 7); classes = []; lessons = []; W = null; updates = 0; drawingsSeen = 0; emit({ type: "reset" }); }
     return {
       dim, D: Dm, lambda: LAMBDA, packs, rasterize, features: baseFeatures, drawingFeatures, expand,
       teach, teachPack, predict, lessonScores, plainPredict, quiz, forget, forgetPackLabel, reset,
