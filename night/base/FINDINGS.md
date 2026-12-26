@@ -1,0 +1,37 @@
+# Base stream: findings (live, updated as runs finish)
+
+All numbers: real runs, seed 0, CPU. "rf60" = shared/bench.py with shared/analytic_rf.py (D=2048, 0 saved drawings),
+accuracy after lesson 60 (look-alike = random at lesson 60, same 300 categories). NCM = 300-way nearest class mean on
+the 300 lesson categories, means from 20 drawings each (cosine on normalised features). Route = nearest class mean (k=20)
+lands in the right lesson. Every base below is trained ONLY on the 45 base categories (or on made-up drawings).
+Validation split (eval/omnibench.py --split val, rows 1100-1199, seeds 0-2, both groupings, lesson 60): v1 48.4%,
+projector base (v1_d30k_mlp) 52.6%. So the gain holds off the test rows.
+
+Full system (analytic head) at lessons 10 / 30 / 60, test rows, look-alike | random:
+- v1: 72.5 / 60.3 / 48.1 | 72.8 / 57.2 / 48.1
+- v1_mlp_2m: 77.0 / 66.2 / 53.8 | 76.8 / 62.5 / 53.8
+
+| Base (all 240k weights, v1 layout unless noted) | NCM k=20 | Route look-alike | Route random | rf60 |
+|---|---|---|---|---|
+| v1 (current, 4k drawings/cat, 6 epochs) | 32.4% | 41.9% | 33.5% | 48.1% |
+| v1, 30k drawings/cat, stronger augmentation + flips, 1M drawings seen | 28.2% | 37.9% | 29.3% | 47.8% |
+| **same + MLP projector head during training (dropped after)** | **36.7%** | **45.8%** | **37.7%** | **52.2%** |
+| v1 read out as 2x2 regions (512 numbers) | 32.0% | 41.7% | 33.1% | 46.3% (look-alike) |
+| trained ONLY on 20,000 made-up doodle categories, no real drawing | 19.7% | 28.8% | 20.9% | 33.6% |
+| real 45 categories + made-up categories (no projector) | 28.7% | 38.7% | 29.8% | 44.4% |
+| v1 + projector, trained twice as long (2M drawings seen) | 38.7% | 47.6% | 39.6% | **53.8%** |
+| v1 + projector, + instance discrimination on real drawings | 30.8% | 40.3% | 31.8% | 46.0% |
+| v1 + projector, + made-up categories | 31.7% | 41.2% | 32.8% | 47.7% |
+| v1 and the projector base side by side (256 numbers, 2x compute) | 38.0% | 47.2% | 39.0% | 53.6% (look-alike) |
+
+**Current best drop-in: `v1_mlp_2m`** (same files pattern as below, `*_v1_mlp_2m*`; node check max diff 6e-6, ~51 ms per drawing).
+
+Also available: `weights/v1_d30k_mlp.pt` (dict cfg/state/norm), `weights/base_v1_d30k_mlp_state.pt` (same keys as
+omnilearn src/common.py Base: c1-c4), `weights/feat_norm_v1_d30k_mlp.pt` {mean,std}, `feats/v1_d30k_mlp.pt`
+(normalised {cat:(1500,128)} float16 for bench --feats), `export/base_v1_d30k_mlp.json` (demo/model.js makeBase format,
+float16; node check vs PyTorch: max diff 6e-6, ~48 ms per drawing). Drop-in replacement for base v1: same layout and cost.
+
+Why the projector works: the 45-way classifier squeezes features toward only what separates those 45 categories
+("collapse"); a 2-layer projector between features and classifier absorbs that, so the features keep more general
+shape information (known result: Wang et al. 2022, "Revisiting the transferability of supervised pretraining: an MLP
+projector is all you need?"). Made-up categories, a bet of mine, did not help so far.
