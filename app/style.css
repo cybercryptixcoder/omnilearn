@@ -82,7 +82,7 @@ h3{font-family:var(--display);font-weight:800;font-variation-settings:"wdth" 108
 /* readout rows */
 .rhead{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;font-size:13px;color:var(--ink3);padding-bottom:6px}
 .rows{display:flex;flex-direction:column;gap:5px}
-.row{display:grid;grid-template-columns:minmax(0,.9fr) 50px minmax(0,1.1fr);align-items:start;gap:0}
+.row{display:grid;grid-template-columns:minmax(0,.9fr) 62px minmax(0,1.1fr);align-items:start;gap:0}
 .row .track{height:26px;background:var(--well);position:relative;margin-right:8px}
 .row .fill{position:absolute;inset:0 auto 0 0;background:var(--c);opacity:.35;transition:width .35s cubic-bezier(.2,.8,.2,1)}
 .row .pct{font-family:var(--display);font-variation-settings:"wdth" 80;font-weight:700;font-size:15px;text-align:right;color:var(--ink3);line-height:26px;padding-right:14px;position:relative}
@@ -335,3 +335,17 @@ h3{font-family:var(--display);font-weight:800;font-variation-settings:"wdth" 108
 @media (max-width:900px){.skgrid{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,10em) minmax(0,1fr) 3.2em}}
 .longband .lead,.longband .note{margin-left:0;margin-right:0;text-align:left}
 #longChart{overflow:visible}
+.rivals{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.rivals .plain{padding:10px 12px;gap:4px}
+.rivals .plain .word{font-size:30px}
+.rivals .plain .why{font-size:12.5px}
+#replayBox{border-style:solid;border-width:2px;border-color:var(--ink2)}
+.legend .lr::before{border-top:2.5px solid var(--ink2)}
+.legend{flex-wrap:wrap;gap:6px 18px}
+.maptsel{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.seg.mini .btn{font-size:12px;padding:3px 8px;min-height:0}
+@media (max-width:640px){.anscol .rivals{grid-column:1/-1}}
+@media (min-width:1081px){.rivals{grid-template-columns:minmax(0,1fr)}.rivals .plain{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}}
+.anscol .rivals .plain{grid-column:auto}
+.maps .mapt{min-height:30px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mapseg{margin-top:8px;display:inline-flex}

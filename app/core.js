@@ -20,16 +20,16 @@
     function quizEntry() {
       const q = E.quiz(), merged = new Map();
       for (const r of q.lessons) { if (!visible(r.lesson)) continue;
-        const m = merged.get(r.lesson) || { lesson: r.lesson, omni: 0, plain: 0, ridge: 0, n: 0 };
-        m.omni += r.omni * r.n; m.plain += r.plain * r.n; m.ridge += (r.ridge || 0) * r.n; m.n += r.n; merged.set(r.lesson, m); }
-      const lessons = [...merged.values()].map(m => ({ lesson: m.lesson, omni: m.omni / m.n, plain: m.plain / m.n, ridge: m.ridge / m.n, n: m.n }));
+        const m = merged.get(r.lesson) || { lesson: r.lesson, omni: 0, plain: 0, replay: 0, ridge: 0, n: 0 };
+        m.omni += r.omni * r.n; m.plain += r.plain * r.n; m.replay += (r.replay || 0) * r.n; m.ridge += (r.ridge || 0) * r.n; m.n += r.n; merged.set(r.lesson, m); }
+      const lessons = [...merged.values()].map(m => ({ lesson: m.lesson, omni: m.omni / m.n, plain: m.plain / m.n, replay: m.replay / m.n, ridge: m.ridge / m.n, n: m.n }));
       const n = lessons.reduce((a, l) => a + l.n, 0), avg = k => n ? lessons.reduce((a, l) => a + l[k] * l.n, 0) / n : 0;
-      return { overall: { omni: avg("omni"), plain: avg("plain"), ridge: avg("ridge"), n }, lessons };
+      return { overall: { omni: avg("omni"), plain: avg("plain"), replay: avg("replay"), ridge: avg("ridge"), n }, lessons };
     }
     function snapshot(kind, info, light) {
       version++;
       const entry = { v: version, kind, ...info, t: Date.now(), stats: E.stats(), kept: kept(),
-        ...(light ? { overall: { omni: 0, plain: 0, n: 0 }, lessons: [], light: true } : quizEntry()) };
+        ...(light ? { overall: { omni: 0, plain: 0, replay: 0, n: 0 }, lessons: [], light: true } : quizEntry()) };
       history.push(entry); return entry;
     }
     function state() {
@@ -42,7 +42,7 @@
     }
     function see(f) {
       if (!E.classes().length) return { empty: true };
-      const r = { predict: E.predict(f, 1000), lessons: E.lessonScores(f), plain: E.plainPredict(f, 3), base: Array.from(f) };
+      const r = { predict: E.predict(f, 1000), lessons: E.lessonScores(f), plain: E.plainPredict(f, 3), replay: E.replayPredict ? E.replayPredict(f, 3) : [], base: Array.from(f) };
       try { const m = E.predict(f, 1, "ridge")[0]; if (m) r.memory = m; } catch (e) { }
       return r;
     }

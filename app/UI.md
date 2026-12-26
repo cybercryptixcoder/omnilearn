@@ -68,3 +68,9 @@ Below "What it still remembers", the page shows the overnight runs that are too 
 
 - 60 lessons, 300 kinds of doodle: one line per system (omnilearn, closed-form memory, old system, saved-only, plain + saved, plain), look-alike or random grouping toggle, and a tick at lesson 60 for retraining on everything.
 - Four very different skills: overall bars per system and per-skill omnilearn vs retraining on everything.
+
+## The fair rival
+
+Beside omnilearn the page runs two ordinary networks live: the **network with saved drawings** (the engine's `replayPredict`, keeps 60 real drawings per thing and practises on them with every lesson, about the same memory as omnilearn's summaries and experts, see `stats().omniDrawingsWorth` and `replayKeptDrawings`) and the **ordinary network** (keeps nothing). Both answer every drawing next to omnilearn's answer, both are scored in the quiz tally, versions, lesson tiles and the "What it still remembers" figures and chart, and the second heat map switches between them. The saved session key moved to `omnilearn.session.v2` because the base changed.
+
+The 60-lesson chart draws retraining on everything as a line with markers at lessons 30 and 60 and the same-memory network as points at 30 and 60, from `results.json`.

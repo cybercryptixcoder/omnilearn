@@ -5,17 +5,17 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const pct = v => v > .995 && v < 1 ? ">99%" : Math.round(v * 100) + "%";
 const pctw = v => v > .995 && v < 1 ? "over 99%" : Math.round(v * 100) + "%";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const DATA_FILE = "app_data.js", DATA_BYTES = 7961407;
+const DATA_FILE = "app_data.js", DATA_BYTES = 7962025;
 const PACK_COLORS = ["#E5482B", "#C98B1E", "#128C8C", "#8E2A3E", "#2457C9", "#6EB7E6", "#F4B400", "#3FAE5A", "#8A5A3B",
   "#B9CF3C", "#3D3F9E", "#CF3F8A", "#F27E2A", "#EFA9A0", "#5B6B82", "#2F6E4E", "#8E6BD1", "#22B5C9"];
 const OWN_COLORS = ["#E0457B", "#1F9E89", "#B5651D", "#5B8DEF", "#9C6ADE", "#D9A21B", "#4C9A2A"];
 const OPENING = [0, 4, 6];
-const LOG_KEY = "omnilearn.session.v1";
+const LOG_KEY = "omnilearn.session.v2";
 
 let DATA, host, PACKS = [], S = null, EH = [], examChain = Promise.resolve(), examPending = 0;
 const lessonColor = new Map(), labelLesson = new Map(), forgotten = new Set(), ownDrawings = new Map();
 let jobs = [], running = false, current = null, mode = "draw", quizItem = null, lastSee = null, insideOpen = null;
-const tally = { n: 0, omni: 0, plain: 0 };
+const tally = { n: 0, omni: 0, plain: 0, replay: 0 };
 let log = [];
 
 /* ---------- colours ---------- */
@@ -131,7 +131,7 @@ function examine(op, args, after) {
 function onMeasured(entry) {
   renderShelf(); renderMemory(); renderVersions(); if (insideOpen) renderInside(insideOpen); save();
   if (entry && examPending <= 1 && entry.overall.n && (entry.kind === "pack" || entry.kind === "forget"))
-    toast(`After ${entry.kind === "forget" ? "forgetting " + entry.labels[0] : entry.lesson}: every lesson so far ${pct(entry.overall.omni)}, plain network ${pct(entry.overall.plain)}.`, colorOf(entry.lesson || ""));
+    toast(`After ${entry.kind === "forget" ? "forgetting " + entry.labels[0] : entry.lesson}: every lesson so far ${pct(entry.overall.omni)}, network with saved drawings ${pct(entry.overall.replay || 0)}, ordinary network ${pct(entry.overall.plain)}.`, colorOf(entry.lesson || ""));
 }
 function renderMeasuring() { const el = $("measuring"); if (el) el.hidden = !examPending, el.textContent = examPending ? `Measuring the quiz for the newest version${examPending > 1 ? `s (${examPending} to go)` : ""}…` : ""; }
 
@@ -266,41 +266,45 @@ function renderTrace(r) {
   setAnswer(r);
 }
 function setAnswer(r) {
-  const ans = $("ans"), w = $("ansWord"), why = $("ansWhy"), pl = $("plain");
-  pl.classList.remove("wrong", "right");
+  const ans = $("ans"), w = $("ansWord"), why = $("ansWhy"), pl = $("plain"), rb = $("replayBox");
+  pl.classList.remove("wrong", "right"); rb.classList.remove("wrong", "right");
   if (!r || r.empty) {
     ans.classList.add("idle"); ans.style.removeProperty("--c"); ans.style.removeProperty("--on");
     w.textContent = S && S.lessons.length ? "…" : "nothing yet"; w.className = "word";
     why.textContent = S && S.lessons.length ? "Draw something, or press Quiz me." : "It hasn't been taught anything.";
-    $("plainWord").textContent = "…"; $("plainWhy").textContent = "An ordinary network, retrained on each new lesson.";
+    $("plainWord").textContent = "…"; $("plainWhy").textContent = PLAIN_WHY;
+    $("replayWord").textContent = "…"; $("replayWhy").textContent = REPLAY_WHY;
     $("fb").hidden = true; $("alt").hidden = true; return;
   }
   const top = r.predict[0], c = colorOf(top.lesson);
   const alt = $("alt"); if (r.memory) { alt.hidden = false; alt.innerHTML = `For comparison, the closed-form memory says <b>${esc(r.memory.label)}</b>.`; } else alt.hidden = true;
   ans.classList.remove("idle"); ans.style.setProperty("--c", c); ans.style.setProperty("--on", onColor(c));
   if (w.textContent !== top.label) { w.textContent = top.label; ans.classList.remove("pop"); void ans.offsetWidth; ans.classList.add("pop"); }
-  w.className = "word"; requestAnimationFrame(() => { fit(w, innerWidth < 640 ? 54 : 66, 22); fit($("plainWord"), 38, 18); });
-  const p0 = r.plain[0];
-  $("plainWord").textContent = p0 ? p0.label : "…";
+  w.className = "word"; requestAnimationFrame(() => { fit(w, innerWidth < 640 ? 54 : 66, 22); fit($("plainWord"), 30, 16); fit($("replayWord"), 30, 16); });
+  const p0 = r.plain[0], r0 = (r.replay || [])[0];
+  $("plainWord").textContent = p0 ? p0.label : "…"; $("replayWord").textContent = r0 ? r0.label : "…";
   if (r.qi && r.qi === quizItem) {
-    const okO = top.label === quizItem.label, okP = p0 && p0.label === quizItem.label;
+    const okO = top.label === quizItem.label, okP = !!(p0 && p0.label === quizItem.label), okR = !!(r0 && r0.label === quizItem.label);
     why.textContent = `${okO ? "Right." : "Not quite."} It was ${a(quizItem.label)}, a held-out drawing from ${quizItem.lesson}. ${cap(pctw(top.p))} sure.`;
     pl.classList.add(okP ? "right" : "wrong");
     $("plainWhy").textContent = okP ? "Right this time." : `Wrong. It was ${a(quizItem.label)}.`;
-    if (!quizItem.scored) { quizItem.scored = true; tally.n++; tally.omni += okO; tally.plain += okP; renderScore(); save(); }
+    rb.classList.add(okR ? "right" : "wrong"); $("replayWhy").textContent = okR ? "Right this time." : `Wrong. It was ${a(quizItem.label)}.`;
+    if (!quizItem.scored) { quizItem.scored = true; tally.n++; tally.omni += okO; tally.plain += okP; tally.replay += okR; renderScore(); save(); }
     $("fb").hidden = true;
   } else {
     why.textContent = `${cap(pctw(top.p))} sure. From the lesson ${top.lesson}.`;
-    $("plainWhy").textContent = p0 && p0.label === top.label ? "Agrees with omnilearn." : "An ordinary network, retrained on each new lesson.";
+    $("plainWhy").textContent = p0 && p0.label === top.label ? "Agrees with omnilearn." : PLAIN_WHY;
+    $("replayWhy").textContent = r0 && r0.label === top.label ? "Agrees with omnilearn." : REPLAY_WHY;
     $("fb").hidden = !pad.strokes.length;
   }
 }
+const PLAIN_WHY = "Retrained on each new lesson, keeps nothing.", REPLAY_WHY = "Keeps 60 real drawings of each thing and practises on them.";
 function fit(el, max, min) { el.style.fontSize = max + "px"; let s = max; while (s > min && el.scrollWidth > el.clientWidth + 1) { s -= 2; el.style.fontSize = s + "px"; } }
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const a = w => (/^[aeiou]/i.test(w) ? "an " : "a ") + w;
 function renderScore() {
   const s = $("score"); if (!tally.n) { s.hidden = true; return; }
-  s.hidden = false; s.innerHTML = `<div>Quiz so far</div><b>omnilearn ${tally.omni} of ${tally.n}</b><div>Plain network ${tally.plain} of ${tally.n}</div>`;
+  s.hidden = false; s.innerHTML = `<div>Quiz so far</div><b>omnilearn ${tally.omni} of ${tally.n}</b><div>With saved drawings ${tally.replay || 0} of ${tally.n}</div><div>Ordinary network ${tally.plain} of ${tally.n}</div>`;
 }
 
 /* ---------- quiz ---------- */
@@ -348,7 +352,7 @@ function tile(name, labels, c, taughtL, pack, queued) {
   let dd = "";
   if (pack) { const ci = pack.ids[pack.labels.indexOf(first)]; if (ci != null) dd = doodleURL("t" + ci, thumbImg(ci, 0), 124, on); }
   else { const d = ownDrawings.get(first); if (d) dd = doodleURL("o" + first, d, 124, on); }
-  const acc = r ? `<div class="acc">${pct(r.omni)}</div><div class="accl">on its quiz now. Plain network: ${pct(r.plain)}</div>`
+  const acc = r ? `<div class="acc">${pct(r.omni)}</div><div class="accl">on its quiz now. Saved drawings: ${pct(r.replay || 0)}. Ordinary: ${pct(r.plain)}</div>`
     : pack ? `<div class="accl" style="margin-top:auto">Learned. Measuring its quiz…</div>`
     : `<div class="accl" style="margin-top:auto">Your own drawings have no quiz set. Draw one on the pad to test it.</div>`;
   return `<div class="tile taught" style="--c:${c};--on:${on}"><button class="open" type="button" data-open="${esc(name)}" aria-label="Look inside ${esc(name)}"></button><div class="tn">${esc(name)}</div><span class="tno">${idx}</span>${dd ? `<img class="doodle" src="${dd}" alt="">` : ""}<span class="frz">${lockSvg}kept since v${taughtL.taughtAt}</span>${acc}</div>`;
@@ -377,11 +381,12 @@ function renderMemory() {
     const firstL = H.find(h => h.kind === "pack");
     const fl = firstL ? last.lessons.find(x => x.lesson === firstL.lesson) : null;
     figs.push([pct(last.overall.omni), `omnilearn on every lesson so far`, "var(--ink)"]);
-    figs.push([pct(last.overall.plain), `plain network on the same quiz`, "var(--ink3)"]);
-    if (fl && H.length > 1) figs.push([`${pct(fl.omni)} vs ${pct(fl.plain)}`, `on the first lesson, ${fl.lesson}, today`, colorOf(fl.lesson), "wide"]);
+    figs.push([pct(last.overall.replay || 0), `network with saved drawings, about the same memory`, "var(--ink2)"]);
+    figs.push([pct(last.overall.plain), `ordinary network on the same quiz`, "var(--ink3)"]);
+    if (fl && H.length > 1) figs.push([pct(fl.omni), `on the first lesson, ${fl.lesson}, today. Saved drawings ${pct(fl.replay || 0)}, ordinary ${pct(fl.plain)}`, colorOf(fl.lesson)]);
   }
-  if (S.stats.classes) figs.push([String(Math.round(S.kept.total / 128 / S.stats.classes)), "drawings' worth of numbers kept per thing, in place of the drawings themselves", "var(--ink)"], ["0", `drawings kept, out of ${S.stats.drawingsSeen.toLocaleString()} seen`, "var(--ink)"]);
-  if (last && last.overall.n && last.overall.ridge != null) figs.splice(2, 0, [pct(last.overall.ridge), "closed-form memory, run beside it for comparison", "var(--ink2)"]);
+  if (S.stats.classes) { const worth = S.stats.omniDrawingsWorth != null ? S.stats.omniDrawingsWorth : S.kept.total * 4 / 784;
+    figs.push([String(Math.round(worth / S.stats.classes)), `drawings' worth of numbers kept per thing. The network with saved drawings keeps ${S.stats.replayK || 60} real drawings per thing`, "var(--ink)"], ["0", `drawings kept by omnilearn, out of ${S.stats.drawingsSeen.toLocaleString()} seen`, "var(--ink)"]); }
   $("figs").innerHTML = figs.map(([b, s, c, w]) => `<div class="fig ${w || ""}" style="--c:${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
   drawChart(); renderMaps();
 }
@@ -397,25 +402,29 @@ function drawChart() {
   s += `<polygon points="${po} ${H.map((h, i) => `${X(n - 1 - i)},${Y(H[n - 1 - i].overall.plain)}`).join(" ")}" fill="var(--ink)" opacity=".07"/>`;
   s += `<polyline points="${pp}" fill="none" stroke="var(--ink3)" stroke-width="2.5" stroke-dasharray="6 5" stroke-linejoin="round"/>`;
   s += H.map((h, i) => `<circle cx="${X(i)}" cy="${Y(h.overall.plain)}" r="3.5" fill="var(--paper)" stroke="var(--ink3)" stroke-width="2"/>`).join("");
-  if (H.every(h => h.overall.ridge != null)) s += `<polyline points="${H.map((h, i) => `${X(i)},${Y(h.overall.ridge)}`).join(" ")}" fill="none" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>`;
+  const HR = H.map((h, i) => [h, i]).filter(([h]) => h.overall.replay != null);
+  if (HR.length) { s += `<polyline points="${HR.map(([h, i]) => `${X(i)},${Y(h.overall.replay)}`).join(" ")}" fill="none" stroke="var(--ink2)" stroke-width="2.5" stroke-linejoin="round"/>`;
+    s += HR.map(([h, i]) => `<circle cx="${X(i)}" cy="${Y(h.overall.replay)}" r="3.5" fill="var(--ink2)"/>`).join(""); }
   s += `<polyline points="${po}" fill="none" stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round"/>`;
   s += H.map((h, i) => `<rect x="${X(i) - 6}" y="${Y(h.overall.omni) - 6}" width="12" height="12" fill="${colorOf(h.lesson || "")}" stroke="var(--ink)" stroke-width="1.5"><title>v${h.v}: ${esc(h.lesson || "")}, ${pct(h.overall.omni)}</title></rect>`).join("");
   const L = H[n - 1];
-  let yo = Y(L.overall.omni), yp = Y(L.overall.plain); if (yp - yo < 22) yp = yo + 22;
+  let yo = Y(L.overall.omni), yr = Y(L.overall.replay || 0), yp = Y(L.overall.plain); if (yr - yo < 20) yr = yo + 20; if (yp - yr < 20) yp = yr + 20;
+  if (L.overall.replay != null) s += `<text x="${X(n - 1) + 12}" y="${yr + 5}" style="fill:var(--ink2);font-size:13px">saved ${pct(L.overall.replay)}</text>`;
   s += `<text x="${X(n - 1) + 12}" y="${yo + 5}" style="font-weight:700;fill:var(--ink);font-size:14px">omnilearn ${pct(L.overall.omni)}</text>`;
-  s += `<text x="${X(n - 1) + 12}" y="${yp + 5}" style="fill:var(--ink3);font-size:13px">plain ${pct(L.overall.plain)}</text>`;
+  s += `<text x="${X(n - 1) + 12}" y="${yp + 5}" style="fill:var(--ink3);font-size:13px">ordinary ${pct(L.overall.plain)}</text>`;
   svg.setAttribute("viewBox", `0 0 ${W} ${Ht}`); svg.innerHTML = s;
 }
+let mapRival = "replay";
 function renderMaps() {
   const H = EH.filter(h => h.lessons.length), order = [];
   for (const h of H) for (const x of h.lessons) if (!order.includes(x.lesson)) order.push(x.lesson);
   if (!H.length) { $("hmOmni").innerHTML = $("hmPlain").innerHTML = `<div class="empty">Fills in as you teach.</div>`; return; }
   const cols = H.length, showNum = cols <= 10 && innerWidth > 900;
-  for (const [id, key] of [["hmOmni", "omni"], ["hmPlain", "plain"]]) {
+  for (const [id, key] of [["hmOmni", "omni"], ["hmPlain", mapRival]]) {
     $(id).innerHTML = order.map(ln => {
       const c = colorOf(ln);
       return `<div class="hr" style="grid-template-columns:repeat(${cols},minmax(0,${cols < 8 ? 48 : 60}px))">${H.map(h => { const x = h.lessons.find(y => y.lesson === ln);
-        if (!x) return `<div class="hc"></div>`; const v = x[key];
+        if (!x || x[key] == null) return `<div class="hc"></div>`; const v = x[key];
         return `<div class="hc f" style="--c:${c};--a:${v.toFixed(3)};--txt:${v > .55 ? onColor(c) : "var(--ink)"}" title="${esc(ln)} after v${h.v}: ${pct(v)}">${showNum ? Math.round(v * 100) : ""}</div>`; }).join("")}</div>`;
     }).join("");
   }
@@ -423,25 +432,28 @@ function renderMaps() {
 
 /* ---------- the long tests (run elsewhere, loaded from results.json) ---------- */
 let LR = null, LG = "lookalike";
-const LSER = [["final", "omnilearn", "main", "omnilearn"], ["ridge", "closed-form memory, first base", "dot", "closed-form"], ["old", "old system, 20 saved drawings each", "dash", "old system"],
-  ["saved_only", "trained on 20 saved drawings each", "dash2", "saved only"], ["plain_saved", "plain network practising on 20 saved each", "dash3", "plain + saved"], ["plain", "plain network", "thin", "plain"]];
+const LSER = [["final", "omnilearn", "main", "omnilearn"], ["ridge", "closed-form memory", "dot", "closed-form"], ["replay_same_memory", "same memory spent on saved drawings", "sparse", "same memory"], ["old", "old system, 20 saved drawings each", "dash", "old system"],
+  ["saved_only", "trained on 20 saved drawings each", "dash2", "saved only"], ["plain_saved", "ordinary network practising on 20 saved each", "dash3", "ordinary + saved"], ["plain", "ordinary network", "thin", "ordinary"]];
+function ceil60() { const a = LR.proof2_ceiling.acc; return typeof a === "object" ? a[60] : a; }
 async function loadLong() {
   try { const r = await fetch("results.json"); if (!r.ok) return; LR = await r.json(); } catch (e) { return; }
   $("long").hidden = false; renderLong();
 }
 function renderLong() {
   if (!LR) return;
-  const g = LR.proof2[LG], c = LR.proof2_ceiling, f = g.final.acc, at = k => f[k];
+  const g = LR.proof2[LG], c = LR.proof2_ceiling, f = g.final.acc, at = k => f[k], c60 = ceil60(), rs = g.replay_same_memory;
   $("gLook").classList.toggle("on", LG === "lookalike"); $("gRand").classList.toggle("on", LG === "random");
   $("gLook").setAttribute("aria-pressed", LG === "lookalike"); $("gRand").setAttribute("aria-pressed", LG === "random");
-  $("longLead").innerHTML = `After 60 lessons it gets <b>${esc(f[60])}%</b> with no drawings kept. The old system got ${esc(g.old.acc[60])}%, and one network retrained on every drawing at once gets ${esc(c.acc)}%, which breaks the rules.`;
+  const gap = (c60 - f[60]).toFixed(1);
+  $("longLead").innerHTML = `After 60 lessons it gets <b>${esc(f[60])}%</b> with no drawings kept. That is ${esc(gap)} points under one network retrained on every drawing at once (${esc(c60)}%), which keeps every drawing and breaks the rules.` +
+    (rs ? ` A network given the same memory for saved drawings gets ${esc(rs.acc[60])}%, and the old system got ${esc(g.old.acc[60])}%.` : ` The old system got ${esc(g.old.acc[60])}%.`);
   $("longNote").textContent = LG === "lookalike" ? "Look-alike lessons put doodles that look alike in the same lesson, which is the harder case for telling lessons apart." : "Random lessons put five random kinds of doodle together.";
   drawLong();
   const p = LR.proof3, rows = [["final", "main"], ["ceiling", "ceil"], ["old", ""], ["plain_saved", ""], ["plain", ""]].filter(([k]) => p[k]);
-  $("skLead").innerHTML = `Handwritten digits, then clothing photos, then doodles, then spoken digits. After all four it gets <b>${esc(p.final.acc)}%</b>, the same as retraining one network on all four at once (${esc(p.ceiling.acc)}%). The plain network ends at ${esc(p.plain.acc)}%.`;
+  $("skLead").innerHTML = `Handwritten digits, then clothing photos, then doodles, then spoken digits. After all four it gets <b>${esc(p.final.acc)}%</b>, the same as retraining one network on all four at once (${esc(p.ceiling.acc)}%). The ordinary network ends at ${esc(p.plain.acc)}%.`;
   $("skBars").innerHTML = `<div class="bt">After all four skills</div>` + rows.map(([k, cls]) => `<div class="bar ${cls}"><span>${esc(p[k].label)}</span><span class="t"><i style="width:${+p[k].acc}%"></i></span><span class="v">${esc(p[k].acc)}%</span></div>`).join("");
   $("skPer").innerHTML = `<div class="bt">Each skill: omnilearn (solid) and retraining on everything (striped)</div>` + p.skills.map((s, i) => `<div class="pairrow"><span>${esc(s)}</span><div class="two"><div><span class="t"><i style="width:${+p.final.per_skill[i]}%"></i></span><span>${esc(p.final.per_skill[i])}%</span></div><div class="c"><span class="t"><i style="width:${+p.ceiling.per_skill[i]}%"></i></span><span>${esc(p.ceiling.per_skill[i])}%</span></div></div></div>`).join("");
-  $("longFoot").textContent = LR.note && /5 seeds|five seeds/i.test(LR.note) ? LR.note : "Seed 0, held-out drawings. A check over 5 seeds is in progress.";
+  $("longFoot").textContent = LR.note && /5 seeds|five seeds/i.test(LR.note) ? LR.note : "Held-out drawings. The curves are one run (seed 0); the points at lessons 30 and 60 for retraining and for the same-memory network are averages over several runs. A check over 5 seeds is in progress.";
 }
 function drawLong() {
   const svg = $("longChart"), W = svg.clientWidth || 800, sm = W < 600, H = 360, l = 40, r = sm ? 124 : Math.min(300, W * .36), t = 14, b = 30;
@@ -449,14 +461,17 @@ function drawLong() {
   let s = [0, 25, 50, 75, 100].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`).join("");
   s += [1, 10, 20, 30, 40, 50, 60].map(v => `<text x="${X(v)}" y="${H - 8}" text-anchor="middle">${v === 1 && !sm ? "lesson 1" : v}</text>`).join("");
   const sty = { main: 'stroke="var(--ink)" stroke-width="4"', dot: 'stroke="var(--ink2)" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"', dash: 'stroke="var(--ink2)" stroke-width="2.2" stroke-dasharray="8 5"',
-    dash2: 'stroke="var(--ink3)" stroke-width="2" stroke-dasharray="3 3"', dash3: 'stroke="var(--ink3)" stroke-width="2" stroke-dasharray="10 3 2 3"', thin: 'stroke="var(--ink3)" stroke-width="1.6"' };
+    dash2: 'stroke="var(--ink3)" stroke-width="2" stroke-dasharray="3 3"', sparse: 'stroke="var(--ink2)" stroke-width="2.5"', dash3: 'stroke="var(--ink3)" stroke-width="2" stroke-dasharray="10 3 2 3"', thin: 'stroke="var(--ink3)" stroke-width="1.6"' };
   const labs = [];
   for (const [k, name, st, short] of LSER) { const ser = g[k]; if (!ser) continue;
-    s += `<polyline points="${xs.map(x => `${X(x)},${Y(ser.acc[x])}`).join(" ")}" fill="none" ${sty[st]} stroke-linejoin="round"/>`;
+    const kx = Object.keys(ser.acc).map(Number).sort((p, q) => p - q);
+    s += `<polyline points="${kx.map(x => `${X(x)},${Y(ser.acc[x])}`).join(" ")}" fill="none" ${sty[st]} stroke-linejoin="round"/>`;
+    if (st === "sparse") s += kx.map(x => `<circle cx="${X(x)}" cy="${Y(ser.acc[x])}" r="4.5" fill="var(--paper)" stroke="var(--ink2)" stroke-width="2.5"/>`).join("");
     labs.push({ y: Y(ser.acc[60]), text: `${sm ? short : name} ${ser.acc[60]}%`, main: st === "main" }); }
-  const cy = Y(LR.proof2_ceiling.acc), cx = X(60);
-  s += `<line x1="${cx - 14}" x2="${cx + 6}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="3"/>`;
-  labs.push({ y: cy, text: `${sm ? "retrain all" : "retraining on everything"} ${LR.proof2_ceiling.acc}%`, main: false });
+  const ca = LR.proof2_ceiling.acc, cpts = (typeof ca === "object" ? Object.keys(ca).map(Number) : [60]).sort((p, q) => p - q), cv = x => typeof ca === "object" ? ca[x] : ca;
+  if (cpts.length > 1) s += `<polyline points="${cpts.map(x => `${X(x)},${Y(cv(x))}`).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="1 5" stroke-linecap="round"/>`;
+  s += cpts.map(x => `<line x1="${X(x) - 9}" x2="${X(x) + 9}" y1="${Y(cv(x))}" y2="${Y(cv(x))}" stroke="var(--ink)" stroke-width="3"/>`).join("");
+  labs.push({ y: Y(cv(60)), text: `${sm ? "retrain all" : "retraining on everything"} ${cv(60)}%`, main: false });
   labs.sort((a, b) => a.y - b.y); for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 16) labs[i].y = labs[i - 1].y + 16;
   s += labs.map(o => `<text class="lab ${o.main ? "main" : ""}" x="${X(60) + 12}" y="${o.y + 4}">${esc(o.text)}</text>`).join("");
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s;
@@ -473,7 +488,7 @@ function renderVersions() {
     else if (h.kind === "custom") { t = `Taught your lesson ${h.lesson}`; d = `${h.drawings} of your drawings of ${lb}, plus variations. Took ${(h.ms / 1000).toFixed(1)} s.`; }
     else if (h.kind === "correct") { t = h.isNew ? `Learned something new: ${lb}` : `Learned from your drawing: ${lb}`; d = `One drawing plus seven gentle variations. Took ${(h.ms / 1000).toFixed(1)} s.`; }
     else { t = `Forgot ${lb} exactly`; d = `Its summary was deleted. Nothing else moved.`; }
-    const sc = h.overall.n ? `All lessons ${pct(h.overall.omni)}. Plain ${pct(h.overall.plain)}.` : h.light && h.kind !== "correct" && h.kind !== "custom" ? "Measuring its quiz…" : "";
+    const sc = h.overall.n ? `All lessons ${pct(h.overall.omni)}. Saved drawings ${pct(h.overall.replay || 0)}. Ordinary ${pct(h.overall.plain)}.` : h.light && h.kind !== "correct" && h.kind !== "custom" ? "Measuring its quiz…" : "";
     return `<div class="ver ${h.kind === "forget" ? "forget" : ""}" style="--c:${c}"><div class="vn">v${h.v}${i === H.length - 1 ? `<span class="now">now</span>` : ""}</div><div class="vt">${esc(t)}</div><div class="vd">${esc(d)}</div><div class="vs">${esc(sc)}</div></div>`;
   }).join("");
   const v = $("vers"); requestAnimationFrame(() => v.scrollTo({ left: v.scrollWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
@@ -636,6 +651,10 @@ function bind() {
       enqueue({ kind: "forget", name: "forget:" + lb, label: lb, color: colorOf(labelLesson.get(lb) || ""), logItem: { t: "forget", label: lb } }); }
   };
   $("gLook").onclick = () => { LG = "lookalike"; renderLong(); }; $("gRand").onclick = () => { LG = "random"; renderLong(); };
+  const setMap = k => { mapRival = k; $("mapReplay").classList.toggle("on", k === "replay"); $("mapPlain").classList.toggle("on", k === "plain");
+    $("mapReplay").setAttribute("aria-pressed", k === "replay"); $("mapPlain").setAttribute("aria-pressed", k === "plain");
+    $("hmRivalName").textContent = k === "replay" ? "Network with saved drawings, same quiz" : "Ordinary network, same quiz"; renderMaps(); };
+  $("mapReplay").onclick = () => setMap("replay"); $("mapPlain").onclick = () => setMap("plain");
   $("teachRest").onclick = () => { for (const p of PACKS) if (!S.lessons.find(l => l.name === p.name)) teachPack(p.index, { quiet: false, background: true }); };
   $("makeOwn").onclick = openOwn;
   $("ownX").onclick = () => { $("own").hidden = true; };
@@ -652,7 +671,7 @@ function bind() {
     const b = $("resetBtn");
     if (!armed) { armed = setTimeout(() => { armed = 0; b.textContent = "Start over"; }, 4000); b.textContent = "Yes, forget everything"; return; }
     clearTimeout(armed); armed = 0; b.textContent = "Start over"; jobs = [];
-    const st = await call("reset"); if (!host.shared) await exam("reset"); EH = []; log = []; tally.n = tally.omni = tally.plain = 0; forgotten.clear(); renderScore(); save();
+    const st = await call("reset"); if (!host.shared) await exam("reset"); EH = []; log = []; tally.n = tally.omni = tally.plain = tally.replay = 0; forgotten.clear(); renderScore(); save();
     S = null; applyState(st, null); pad.clear(); leaveQuiz(); $("padEmpty").hidden = false; $("inside").hidden = true; insideOpen = null;
     toast("Started over. It knows nothing now.");
   };
