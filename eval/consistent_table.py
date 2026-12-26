@@ -30,6 +30,14 @@ ROWS = [  # label, results dir, feats tag, k
     ("Statistics head, D=2048", "analytic_rf", "res_mlp", 0),
     ("Network trained on 44 saved drawings/cat (= memory of Gaussians + experts)", "baselines/saved_only", "res_mlp", 44),
     ("Gaussians + experts", "statfuse", "res_mlp", 0),
+    ("-- newest base with 4 varied copies per drawing (learning and answering) --", None, None, None),
+    ("Big network retrained on everything, same copies (ceiling)", "big_aug", "aug_v1_mlp_2m", 0),
+    ("Network on 29 saved drawings/cat, same copies (= same memory)", "saved_aug", "aug_v1_mlp_2m", 29),
+    ("Gaussians + experts + copies + lesson term (mechanisms)", "statfuse_aug", "aug_v1_mlp_2m", 0),
+    ("-- residual base with 4 varied copies per drawing --", None, None, None),
+    ("Big network retrained on everything, same copies (ceiling)", "big_aug", "aug_res_mlp", 0),
+    ("Network on 29 saved drawings/cat, same copies (= same memory)", "saved_aug", "aug_res_mlp", 29),
+    ("Gaussians + experts + copies + lesson term (mechanisms)", "statfuse_aug", "aug_res_mlp", 0),
 ]
 def cell(v):
     if not v: return "–"
@@ -47,6 +55,7 @@ for label, d, ft, k in ROWS:
             c.append(cell([x["acc"] for r in runs if r["cfg"]["kind"] == kind for x in r["rows"] if x["lesson"] == les]))
     mem = [r["rows"][-1]["stored_floats"] + r["rows"][-1]["param_floats"] for r in runs]
     memtxt = f"{np.mean(mem) * 4 / 784 / 300:.0f}" if mem else "–"
+    if d == "saved_aug" and mem: memtxt = f"29 as raw drawings ({memtxt} as the 5 stored views)"
     flags = sorted({fl for r in runs for fl in r["flags"]}); 
     out.append(f"| {label} | " + " | ".join(c) + f" | {len(runs)} | {memtxt} | {', '.join(flags) if flags else 'none'} |")
 txt = "\n".join(out); print(txt); open(os.path.join(ob.EVAL, "CONSISTENT_TABLE.md"), "w").write(

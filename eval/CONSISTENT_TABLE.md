@@ -5,8 +5,8 @@ Mean over runs (seeds x groupings run), 95% interval over seeds. Memory = every 
 | Method | look-alike @30 | look-alike @60 | random @30 | random @60 | runs | memory, drawings/cat | flags |
 |---|---|---|---|---|---|---|---|
 | Big network retrained on everything (ceiling, breaks the rules) | 64.9 ± 2.6 | 55.8 ± 0.2 | 64.9 ± 4.1 | 55.8 ± 0.4 | 7 | 797 | keeps more training rows than allowed |
-| Network trained on 20 saved drawings/cat | 46.1 ± 2.6 | 36.9 ± 0.4 | 45.1 ± 2.9 | 36.9 ± 0.4 | 8 | 15 | none |
-| Experts + router on 20 saved drawings/cat (Dec 26 PoC) | 50.8 ± 2.8 | 40.4 ± 0.4 | 43.3 ± 3.2 | 34.1 ± 0.3 | 8 | 32 | none |
+| Network trained on 20 saved drawings/cat | 45.9 ± 1.8 | 36.9 ± 0.3 | 44.9 ± 2.0 | 36.9 ± 0.3 | 10 | 15 | none |
+| Experts + router on 20 saved drawings/cat (Dec 26 PoC) | 50.5 ± 2.1 | 40.2 ± 0.5 | 43.1 ± 2.2 | 34.1 ± 0.2 | 10 | 32 | none |
 | Network trained on 44 saved drawings/cat (= memory of Gaussians + experts) | 51.2 ± 5.6 | 42.5 ± 0.2 | 51.0 ± 4.5 | 42.5 ± 0.4 | 6 | 31 | none |
 | Experts + router on 44 saved drawings/cat (= memory of Gaussians + experts) | 53.5 ± 4.8 | 43.4 ± 0.5 | – | – | 3 | 47 | none |
 | Network trained on 148 saved drawings/cat (= memory of statistics head) | 57.5 ± 4.5 | 48.4 ± 0.4 | 57.5 ± 4.6 | 48.4 ± 0.2 | 6 | 99 | none |
@@ -29,3 +29,11 @@ Mean over runs (seeds x groupings run), 95% interval over seeds. Memory = every 
 | Statistics head, D=2048 | 67.8 ± 4.5 | 57.6 ± 0.0 | 68.1 ± 4.8 | 57.6 ± 0.0 | 6 | 97 | none |
 | Network trained on 44 saved drawings/cat (= memory of Gaussians + experts) | 60.2 ± 4.1 | 51.6 ± 0.2 | – | – | 3 | 31 | none |
 | Gaussians + experts | 71.1 ± 4.0 | 63.3 ± 0.1 | 71.0 ± 4.7 | 62.9 ± 0.0 | 6 | 29 | none |
+| **-- newest base with 4 varied copies per drawing (learning and answering) --** | | | | | | | |
+| Big network retrained on everything, same copies (ceiling) | 72.5 | 63.5 | – | – | 1 | 3932 | keeps more training rows than allowed |
+| Network on 29 saved drawings/cat, same copies (= same memory) | 57.3 ± 4.8 | 48.3 ± 0.4 | – | – | 3 | 29 as raw drawings (97 as the 5 stored views) | none |
+| Gaussians + experts + copies + lesson term (mechanisms) | 69.3 ± 4.7 | 61.3 ± 0.0 | 69.2 ± 4.5 | 60.8 ± 0.1 | 6 | 29 | none |
+| **-- residual base with 4 varied copies per drawing --** | | | | | | | |
+| Big network retrained on everything, same copies (ceiling) | 74.2 | 65.7 | – | – | 1 | 3932 | keeps more training rows than allowed |
+| Network on 29 saved drawings/cat, same copies (= same memory) | 59.4 ± 3.6 | 50.6 ± 1.0 | – | – | 3 | 29 as raw drawings (97 as the 5 stored views) | none |
+| Gaussians + experts + copies + lesson term (mechanisms) | 71.6 ± 3.8 | 64.0 ± 0.1 | 71.6 ± 4.8 | 63.5 ± 0.1 | 6 | 29 | none |
