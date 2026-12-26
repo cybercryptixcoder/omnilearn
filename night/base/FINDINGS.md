@@ -61,3 +61,15 @@ projector is all you need?"). Made-up categories, a bet of mine, did not help so
   categories (alone 33.6%, mixed in 44-48%), instance discrimination on real drawings (46.0%).
 - Known methods, not inventions: MLP projector for transfer (Wang et al. 2022), residual CNN. The made-up-category
   generator (`src/synth.py`) is my own and is the one honest negative result here.
+
+## With the app's learner (statfuse defaults: per-category Gaussians + lesson experts, no drawings kept)
+
+Shared bench, seed 0, test rows. Ceiling = eval/baselines/big.py recipe (1024-wide MLP retrained on everything, 21,093 steps).
+
+| Base | L10 | L30 | L60 look-alike | L60 random | Retrain-all ceiling L60 |
+|---|---|---|---|---|---|
+| res_mlp (app today) | 79.7 | 72.2 | 63.4 | 62.9 | 64.5 |
+| res_big_3m | 80.6 | 73.8 | 65.4 | 64.8 | 66.0 |
+
+So the bigger base adds about 2 points through the app's learner (more than through the analytic head), and the learner
+stays 0.6 under its own ceiling. Single seed; not yet rerun by the eval stream.
