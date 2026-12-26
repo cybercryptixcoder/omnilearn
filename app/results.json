@@ -178,23 +178,29 @@
    "Spoken digits"
   ],
   "final": {
-   "label": "omnilearn (closed-form memory on the stronger base, no examples kept)",
-   "acc": 93.3,
+   "label": "omnilearn: summaries + one expert per skill, newest base, no examples kept",
+   "acc": 92.2,
    "per_skill": [
-    98.8,
-    88.2,
-    93.6,
-    86.3
+    98.3,
+    85.9,
+    94.0,
+    76.0
+   ],
+   "after_each": [
+    98.5,
+    92.2,
+    92.7,
+    92.2
    ]
   },
   "ceiling": {
-   "label": "one network retrained on all four skills at once (breaks the rules)",
-   "acc": 93.3,
+   "label": "one network retrained on all four skills at once, same base (breaks the rules)",
+   "acc": 93.0,
    "per_skill": [
-    98.8,
-    88.7,
-    92.9,
-    87.7
+    98.4,
+    87.8,
+    94.3,
+    78.7
    ]
   },
   "old": {
@@ -220,6 +226,17 @@
     4.3,
     66.3
    ]
+  },
+  "ridge_richer": {
+   "label": "closed-form memory on a richer read-out (640 numbers, 4,096 features), previous base",
+   "acc": 93.3,
+   "per_skill": [
+    98.8,
+    88.2,
+    93.6,
+    86.3
+   ],
+   "ceiling_same_features": 93.3
   }
  }
 }

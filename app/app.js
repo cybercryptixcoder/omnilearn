@@ -434,6 +434,8 @@ function renderMaps() {
 let LR = null, LG = "lookalike";
 const LSER = [["final", "omnilearn", "main", "omnilearn"], ["ridge", "closed-form memory", "dot", "closed-form"], ["replay_same_memory", "same memory spent on saved drawings", "sparse", "same memory"], ["old", "old system, 20 saved drawings each", "dash", "old system"],
   ["saved_only", "trained on 20 saved drawings each", "dash2", "saved only"], ["plain_saved", "ordinary network practising on 20 saved each", "dash3", "ordinary + saved"], ["plain", "ordinary network", "thin", "ordinary"]];
+function skGap(p) { const d = Math.abs(p.ceiling.acc - p.final.acc); return d < 0.05 ? "the same as" : d <= 1 ? "within a point of" : `${d.toFixed(1)} points from`; }
+const f1 = v => esc(Number(v).toFixed(1));
 function ceil60() { const a = LR.proof2_ceiling.acc; return typeof a === "object" ? a[60] : a; }
 async function loadLong() {
   try { const r = await fetch("results.json"); if (!r.ok) return; LR = await r.json(); } catch (e) { return; }
@@ -445,14 +447,14 @@ function renderLong() {
   $("gLook").classList.toggle("on", LG === "lookalike"); $("gRand").classList.toggle("on", LG === "random");
   $("gLook").setAttribute("aria-pressed", LG === "lookalike"); $("gRand").setAttribute("aria-pressed", LG === "random");
   const gap = (c60 - f[60]).toFixed(1);
-  $("longLead").innerHTML = `After 60 lessons it gets <b>${esc(f[60])}%</b> with no drawings kept. That is ${esc(gap)} points under one network retrained on every drawing at once (${esc(c60)}%), which keeps every drawing and breaks the rules.` +
-    (rs ? ` A network given the same memory for saved drawings gets ${esc(rs.acc[60])}%, and the old system got ${esc(g.old.acc[60])}%.` : ` The old system got ${esc(g.old.acc[60])}%.`);
+  $("longLead").innerHTML = `After 60 lessons it gets <b>${f1(f[60])}%</b> with no drawings kept. That is ${esc(gap)} points under one network retrained on every drawing at once (${f1(c60)}%), which keeps every drawing and breaks the rules.` +
+    (rs ? ` A network given the same memory for saved drawings gets ${f1(rs.acc[60])}%, and the old system got ${f1(g.old.acc[60])}%.` : ` The old system got ${f1(g.old.acc[60])}%.`);
   $("longNote").textContent = LG === "lookalike" ? "Look-alike lessons put doodles that look alike in the same lesson, which is the harder case for telling lessons apart." : "Random lessons put five random kinds of doodle together.";
   drawLong();
   const p = LR.proof3, rows = [["final", "main"], ["ceiling", "ceil"], ["old", ""], ["plain_saved", ""], ["plain", ""]].filter(([k]) => p[k]);
-  $("skLead").innerHTML = `Handwritten digits, then clothing photos, then doodles, then spoken digits. After all four it gets <b>${esc(p.final.acc)}%</b>, the same as retraining one network on all four at once (${esc(p.ceiling.acc)}%). The ordinary network ends at ${esc(p.plain.acc)}%.`;
-  $("skBars").innerHTML = `<div class="bt">After all four skills</div>` + rows.map(([k, cls]) => `<div class="bar ${cls}"><span>${esc(p[k].label)}</span><span class="t"><i style="width:${+p[k].acc}%"></i></span><span class="v">${esc(p[k].acc)}%</span></div>`).join("");
-  $("skPer").innerHTML = `<div class="bt">Each skill: omnilearn (solid) and retraining on everything (striped)</div>` + p.skills.map((s, i) => `<div class="pairrow"><span>${esc(s)}</span><div class="two"><div><span class="t"><i style="width:${+p.final.per_skill[i]}%"></i></span><span>${esc(p.final.per_skill[i])}%</span></div><div class="c"><span class="t"><i style="width:${+p.ceiling.per_skill[i]}%"></i></span><span>${esc(p.ceiling.per_skill[i])}%</span></div></div></div>`).join("");
+  $("skLead").innerHTML = `Handwritten digits, then clothing photos, then doodles, then spoken digits. After all four it gets <b>${f1(p.final.acc)}%</b>, ${skGap(p)} retraining one network on all four at once (${f1(p.ceiling.acc)}%), with no examples kept. The ordinary network ends at ${f1(p.plain.acc)}%.`;
+  $("skBars").innerHTML = `<div class="bt">After all four skills</div>` + rows.map(([k, cls]) => `<div class="bar ${cls}"><span>${esc(p[k].label)}</span><span class="t"><i style="width:${+p[k].acc}%"></i></span><span class="v">${f1(p[k].acc)}%</span></div>`).join("");
+  $("skPer").innerHTML = `<div class="bt">Each skill: omnilearn (solid) and retraining on everything (striped)</div>` + p.skills.map((s, i) => `<div class="pairrow"><span>${esc(s)}</span><div class="two"><div><span class="t"><i style="width:${+p.final.per_skill[i]}%"></i></span><span>${f1(p.final.per_skill[i])}%</span></div><div class="c"><span class="t"><i style="width:${+p.ceiling.per_skill[i]}%"></i></span><span>${f1(p.ceiling.per_skill[i])}%</span></div></div></div>`).join("");
   $("longFoot").textContent = LR.note && /5 seeds|five seeds/i.test(LR.note) ? LR.note : "Held-out drawings. The curves are one run (seed 0); the points at lessons 30 and 60 for retraining and for the same-memory network are averages over several runs. A check over 5 seeds is in progress.";
 }
 function drawLong() {
@@ -467,11 +469,11 @@ function drawLong() {
     const kx = Object.keys(ser.acc).map(Number).sort((p, q) => p - q);
     s += `<polyline points="${kx.map(x => `${X(x)},${Y(ser.acc[x])}`).join(" ")}" fill="none" ${sty[st]} stroke-linejoin="round"/>`;
     if (st === "sparse") s += kx.map(x => `<circle cx="${X(x)}" cy="${Y(ser.acc[x])}" r="4.5" fill="var(--paper)" stroke="var(--ink2)" stroke-width="2.5"/>`).join("");
-    labs.push({ y: Y(ser.acc[60]), text: `${sm ? short : name} ${ser.acc[60]}%`, main: st === "main" }); }
+    labs.push({ y: Y(ser.acc[60]), text: `${sm ? short : name} ${f1(ser.acc[60])}%`, main: st === "main" }); }
   const ca = LR.proof2_ceiling.acc, cpts = (typeof ca === "object" ? Object.keys(ca).map(Number) : [60]).sort((p, q) => p - q), cv = x => typeof ca === "object" ? ca[x] : ca;
   if (cpts.length > 1) s += `<polyline points="${cpts.map(x => `${X(x)},${Y(cv(x))}`).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="1 5" stroke-linecap="round"/>`;
   s += cpts.map(x => `<line x1="${X(x) - 9}" x2="${X(x) + 9}" y1="${Y(cv(x))}" y2="${Y(cv(x))}" stroke="var(--ink)" stroke-width="3"/>`).join("");
-  labs.push({ y: Y(cv(60)), text: `${sm ? "retrain all" : "retraining on everything"} ${cv(60)}%`, main: false });
+  labs.push({ y: Y(cv(60)), text: `${sm ? "retrain all" : "retraining on everything"} ${f1(cv(60))}%`, main: false });
   labs.sort((a, b) => a.y - b.y); for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 16) labs[i].y = labs[i - 1].y + 16;
   s += labs.map(o => `<text class="lab ${o.main ? "main" : ""}" x="${X(60) + 12}" y="${o.y + 4}">${esc(o.text)}</text>`).join("");
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s;
