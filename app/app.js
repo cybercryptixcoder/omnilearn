@@ -621,7 +621,7 @@ async function boot() {
     if (saved && saved.log && saved.log.length) {
       for (const [k, v] of saved.colors || []) if (!PACKS.find(p => p.name === k)) lessonColor.set(k, v);
       const n = saved.log.length, lastV = saved.history && saved.history.length ? saved.history[saved.history.length - 1].v : n;
-      $("resumeText").textContent = `Last time you got to version ${lastV}, with ${n} change${n > 1 ? "s" : ""}. Picking up replays them here, which takes about ${Math.max(2, Math.round(n * 1.5))} seconds.`;
+      $("resumeText").textContent = `Last time you got to version ${lastV}, with ${n} change${n > 1 ? "s" : ""}. Picking up replays them here, which takes about ${Math.max(2, Math.round(n * 2))} seconds.`;
       $("resume").hidden = false;
       const choice = await new Promise(res => { $("resumeYes").onclick = () => res(true); $("resumeNo").onclick = () => res(false); });
       $("resume").hidden = true;
