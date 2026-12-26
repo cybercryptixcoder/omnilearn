@@ -136,7 +136,7 @@
 <section class="band how" aria-labelledby="hHow">
   <h2 id="hHow">How it works</h2>
   <div class="howgrid">
-    <p><b>Two frozen parts.</b> A small base network, trained once on 45 other kinds of doodle, turns a drawing into 128 numbers. A fixed random expansion spreads those into 1,024. Neither ever changes.</p>
+    <p><b>Two frozen parts.</b> A small base network turns a drawing into 128 numbers. It was trained once on 45 other kinds of doodle, 30,000 drawings each, with an extra training layer that was then thrown away. A fixed random expansion spreads those into 1,024. Neither ever changes.</p>
     <p><b>One memory that only adds.</b> Each lesson adds its drawings into a 1,024 by 1,024 summary and one running sum per thing, then throws the drawings away. The answer is solved exactly from that memory, so it equals training on every drawing ever taught, all at once.</p>
     <p><b>Fixed cost, no forgetting.</b> A lesson costs the same at lesson 1 or lesson 100. Old lessons can't be overwritten, and a single thing can be subtracted out exactly. This is the closed-form family of continual learning methods (analytic learning, 2022; RanPAC, 2023), running live in your browser.</p>
   </div>
