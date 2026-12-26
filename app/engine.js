@@ -477,14 +477,17 @@
       return res;
     }
     // feature extraction for a person's drawing, with gentle variations when teaching from few drawings
+    // how many gentle variations to add when teaching from your own drawings: fewer on a slower base, so it stays quick
+    let nJitter = 8;
+    { const probe = new Float32Array(784); probe[400] = 1; baseFeatures(probe); const t = now(); baseFeatures(probe); const ms = now() - t; nJitter = ms < 60 ? 8 : ms < 130 ? 4 : 3; }
     function drawingFeatures(strokes, variations = false) {
-      const opts = variations ? JITTER : [{}];
+      const opts = variations ? JITTER.slice(0, nJitter) : [{}];
       return opts.map(o => { const img = rasterize(strokes, o); return { img, f: baseFeatures(img) }; });
     }
     function reset() { G.fill(0); gh = GaussHead({ dim, mean, std }); experts.clear(); plainSlots = 0; plain = PlainNet(dim, 128, 512, 7); replay = PlainNet(dim, 128, 512, 11); saved = []; classes = []; lessons = []; W = null; updates = 0; drawingsSeen = 0; emit({ type: "reset" }); }
     return {
       dim, D: Dm, lambda: LAMBDA, packs, rasterize, features: baseFeatures, drawingFeatures, expand,
-      head: () => HEAD, setHead: h => { HEAD = h; }, gaussStoredNumbers: () => gh.storedNumbers(),
+      jitterCount: () => nJitter, head: () => HEAD, setHead: h => { HEAD = h; }, gaussStoredNumbers: () => gh.storedNumbers(),
       teach, teachPack, predict, lessonScores, replayPredict, replayKept: () => saved.length, replayK: REPLAY_K, plainPredict, quiz, forget, forgetPackLabel, reset,
       on: f => listeners.push(f),
       lessons: () => lessons.slice(), classes: () => classes.map(c => ({ label: c.label, lesson: c.lesson, n: c.n, source: c.source, images: c.images })),

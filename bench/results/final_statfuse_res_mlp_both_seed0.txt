@@ -1,0 +1,16 @@
+lookalike {"lesson": 1, "acc": 0.92, "acc_first_lesson": 0.92, "learn_s": 1.9116, "router_acc": 1.0, "saved_rows": 0, "summary_floats": 19216, "drawings_equivalent": 185.6, "params": 17157}
+lookalike {"lesson": 5, "acc": 0.8012, "acc_first_lesson": 0.8547, "learn_s": 0.4344, "router_acc": 0.8945, "saved_rows": 0, "summary_floats": 63056, "drawings_equivalent": 759.4, "params": 85785}
+lookalike {"lesson": 10, "acc": 0.7972, "acc_first_lesson": 0.8287, "learn_s": 0.9908, "router_acc": 0.8844, "saved_rows": 0, "summary_floats": 117856, "drawings_equivalent": 1476.7, "params": 171570}
+lookalike {"lesson": 20, "acc": 0.7505, "acc_first_lesson": 0.7733, "learn_s": 0.5241, "router_acc": 0.8164, "saved_rows": 0, "summary_floats": 227456, "drawings_equivalent": 2911.2, "params": 343140}
+lookalike {"lesson": 30, "acc": 0.7223, "acc_first_lesson": 0.748, "learn_s": 0.4471, "router_acc": 0.7771, "saved_rows": 0, "summary_floats": 337056, "drawings_equivalent": 4345.7, "params": 514710}
+lookalike {"lesson": 40, "acc": 0.687, "acc_first_lesson": 0.7253, "learn_s": 7.7988, "router_acc": 0.736, "saved_rows": 0, "summary_floats": 446656, "drawings_equivalent": 5780.3, "params": 686280}
+lookalike {"lesson": 50, "acc": 0.6613, "acc_first_lesson": 0.7007, "learn_s": 0.5272, "router_acc": 0.7073, "saved_rows": 0, "summary_floats": 556256, "drawings_equivalent": 7214.8, "params": 857850}
+lookalike {"lesson": 60, "acc": 0.6338, "acc_first_lesson": 0.6913, "learn_s": 25.4602, "router_acc": 0.6822, "saved_rows": 0, "summary_floats": 665856, "drawings_equivalent": 8649.4, "params": 1029420}
+random {"lesson": 1, "acc": 0.956, "acc_first_lesson": 0.956, "learn_s": 0.442, "router_acc": 1.0, "saved_rows": 0, "summary_floats": 19216, "drawings_equivalent": 185.6, "params": 17157}
+random {"lesson": 5, "acc": 0.8275, "acc_first_lesson": 0.8773, "learn_s": 0.4287, "router_acc": 0.8605, "saved_rows": 0, "summary_floats": 63056, "drawings_equivalent": 759.4, "params": 85785}
+random {"lesson": 10, "acc": 0.7929, "acc_first_lesson": 0.8153, "learn_s": 0.5882, "router_acc": 0.8109, "saved_rows": 0, "summary_floats": 117856, "drawings_equivalent": 1476.7, "params": 171570}
+random {"lesson": 20, "acc": 0.7342, "acc_first_lesson": 0.752, "learn_s": 0.4225, "router_acc": 0.745, "saved_rows": 0, "summary_floats": 227456, "drawings_equivalent": 2911.2, "params": 343140}
+random {"lesson": 30, "acc": 0.6883, "acc_first_lesson": 0.714, "learn_s": 0.4316, "router_acc": 0.6968, "saved_rows": 0, "summary_floats": 337056, "drawings_equivalent": 4345.7, "params": 514710}
+random {"lesson": 40, "acc": 0.6685, "acc_first_lesson": 0.662, "learn_s": 0.4384, "router_acc": 0.6747, "saved_rows": 0, "summary_floats": 446656, "drawings_equivalent": 5780.3, "params": 686280}
+random {"lesson": 50, "acc": 0.6441, "acc_first_lesson": 0.632, "learn_s": 0.48, "router_acc": 0.6488, "saved_rows": 0, "summary_floats": 556256, "drawings_equivalent": 7214.8, "params": 857850}
+random {"lesson": 60, "acc": 0.629, "acc_first_lesson": 0.582, "learn_s": 0.4627, "router_acc": 0.6329, "saved_rows": 0, "summary_floats": 665856, "drawings_equivalent": 8649.4, "params": 1029420}

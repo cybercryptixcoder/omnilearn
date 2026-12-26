@@ -8,7 +8,12 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys
 from common import Base, features
 import statfuse
 st, normp = sys.argv[1], sys.argv[2]; os.environ["SF_NORM_PATH"] = normp; torch.manual_seed(0); torch.set_flush_denormal(True)
-b = Base(); b.load_state_dict(torch.load(st, map_location="cpu")); b.eval(); nm = torch.load(normp)
+if st.endswith("res_mlp.pt"):  # base stream's residual net file (dict cfg/state/norm)
+    sys.path.insert(0, "/mnt/project-files/omnilearn-night/base/src"); import lib
+    b, _cfg, _n = lib.load_net(st)
+else:
+    b = Base(); b.load_state_dict(torch.load(st, map_location="cpu")); b.eval()
+nm = torch.load(normp)
 d = np.load("/mnt/project-files/cl-poc/data/skills/skills.npz"); Fz = (features(b, d["x"]) - nm["mean"]) / nm["std"]
 y = torch.tensor(d["y"]); sk = torch.tensor(d["skill"]); te = torch.tensor(d["test"]); cls = sk * 10 + y
 L = statfuse.make(40, Fz.shape[1]); rows = []
@@ -25,4 +30,4 @@ net.eval()
 with torch.no_grad(): ok = (net(Fz[te]).argmax(1) == cls[te]).float()
 ceil = {"acc": round(ok.mean().item() * 100, 1), "per_skill": [round(ok[(cls[te] // 10) == q].mean().item() * 100, 1) for q in range(4)]}
 print("ceiling", ceil)
-json.dump({"statfuse": rows, "ceiling": ceil}, open(os.path.join(HERE, "..", "results", "proof3_statfuse.json"), "w"), indent=1)
+json.dump({"statfuse": rows, "ceiling": ceil}, open(os.path.join(HERE, "..", "results", os.environ.get("OUT", "proof3_statfuse.json")), "w"), indent=1)

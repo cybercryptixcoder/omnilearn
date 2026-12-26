@@ -1,6 +1,6 @@
 // Few-shot custom teaching: synthetic hand-wobbled drawings of new things, taught from 5 drawings each.
 globalThis.window=globalThis;globalThis.atob=s=>Buffer.from(s,"base64").toString("binary");
-require("./app_data.js");const OE=require("./engine.js");
+require(process.env.DATA||"./app_data.js");const OE=require("./engine.js");
 let seed=3;const r=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const wob=(pts,a)=>{const ox=(r()-.5)*a*2,oy=(r()-.5)*a*2;return pts.map(([x,y],i)=>[x+ox+(r()-.5)*a+8*Math.sin(i*.3+seed%7),y+oy+(r()-.5)*a])};
 const arc=(cx,cy,R,a0,a1,n=30)=>Array.from({length:n},(_,i)=>[cx+R*Math.cos(a0+(a1-a0)*i/(n-1)),cy+R*Math.sin(a0+(a1-a0)*i/(n-1))]);

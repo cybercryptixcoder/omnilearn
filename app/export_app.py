@@ -9,6 +9,7 @@ D = "/mnt/project-files/cl-poc"
 ap = argparse.ArgumentParser(); ap.add_argument("--base", default=f"{D}/weights/base.pt")
 ap.add_argument("--norm", default=f"{D}/weights/feat_norm.pt"); ap.add_argument("--out", default="app_data.js")
 ap.add_argument("--readout", default="gap4", choices=["gap4", "multi"])
+ap.add_argument("--net", default=None, help="base stream net file (dict cfg/state/norm, e.g. res_mlp.pt); overrides --base/--norm")
 ap.add_argument("--teach", type=int, default=150); ap.add_argument("--quiz", type=int, default=30); ap.add_argument("--thumbs", type=int, default=8)
 a = ap.parse_args()
 PACKS = [("Farm animals", ["cat", "dog", "horse", "cow", "pig"]),
@@ -31,7 +32,7 @@ PACKS = [("Farm animals", ["cat", "dog", "horse", "cow", "pig"]),
          ("Gadgets", ["laptop", "cell phone", "television", "camera", "light bulb"])]
 split = json.load(open(f"{D}/data/split.json")); cats = [c for _, g in PACKS for c in g]
 assert not set(cats) & set(split["base"]) and set(cats) <= set(split["tasks"]) and len(set(cats)) == len(cats)
-sd = torch.load(a.base, map_location="cpu")
+sd = None if a.net else torch.load(a.base, map_location="cpu")
 from common import Base
 from export_graph import export_graph
 import torch.nn.functional as F
@@ -43,11 +44,16 @@ class Read(nn.Module):
         b = s.b; h2 = F.relu(b.c2(F.max_pool2d(F.relu(b.c1(x)), 2))); h3 = F.relu(b.c3(F.max_pool2d(h2, 2))); h4 = F.relu(b.c4(h3))
         if s.kind == "gap4": return h4.mean((2, 3))
         return torch.cat([h4.mean((2, 3)), h4.amax((2, 3)), h3.mean((2, 3)), h3.amax((2, 3)), h2.mean((2, 3)), h2.amax((2, 3))], 1)
-bb = Base(); bb.load_state_dict(sd); base = Read(bb, a.readout).eval()
+if a.net:
+    sys.path.insert(0, "/mnt/project-files/omnilearn-night/base/src"); import lib
+    base, _cfg, norm0 = lib.load_net(a.net); base.eval()
+else:
+    bb = Base(); bb.load_state_dict(sd); base = Read(bb, a.readout).eval()
 b64 = lambda x: base64.b64encode(np.ascontiguousarray(x).tobytes()).decode()
 @torch.no_grad()
 def raw(x): return torch.cat([base(torch.tensor(x[i:i+2000], dtype=torch.float32).view(-1, 1, 28, 28) / 255) for i in range(0, len(x), 2000)])
-if a.readout == "gap4": norm = torch.load(a.norm)
+if a.net: norm = norm0
+elif a.readout == "gap4": norm = torch.load(a.norm)
 else:
     Z = torch.cat([raw(np.load(f"{D}/data/quickdraw/{c.replace(' ', '_')}.npy")[:500]) for c in split["base"]]); norm = {"mean": Z.mean(0), "std": Z.std(0) + 1e-3}
 def load(c): return np.load(f"{D}/data/quickdraw/{c.replace(' ', '_')}.npy")[:1500]
