@@ -72,15 +72,15 @@ input[type=range]{accent-color:var(--ours);min-height:44px;vertical-align:middle
 <body>
 <section class="band"><div class="wrap">
   <h1>Teach two networks to recognise doodles</h1>
-  <p class="lede">Each lesson teaches two new categories with 10 real drawings each, then the drawings are thrown away. The plain network keeps training on whatever is newest. Ours adds a small frozen expert per lesson and rebuilds a router from a few saved drawings. Teach a few lessons and watch the quiz scores.</p>
+  <p class="lede">Each lesson teaches a theme of five new categories, such as animals or vehicles, with 30 real drawings each. Then the drawings are thrown away. The plain network keeps training on whatever is newest. Ours adds a small expert per lesson that tells the five apart and is then frozen, and rebuilds a router that only learns which lesson a drawing belongs to, from a few saved drawings. Teach a few lessons and watch the quiz scores.</p>
 
   <div class="lessons" id="lessons" aria-label="Lessons"></div>
   <div class="row" style="margin:10px 0 18px">
     <button class="main" id="teach">Teach next lesson</button>
-    <button id="teachAll">Teach all 12</button>
+    <button id="teachAll">Teach all 8</button>
     <button id="reset">Start over</button>
-    <label for="k">Saved drawings per category: <b id="kv">5</b></label>
-    <input type="range" id="k" min="1" max="10" value="5">
+    <label for="k">Saved drawings per category: <b id="kv">10</b></label>
+    <input type="range" id="k" min="1" max="30" value="10">
     <span class="toggle"><input type="checkbox" id="replay"><label for="replay">Let the plain network practise on saved drawings too</label></span>
   </div>
   <p class="small" id="busy" aria-live="polite"></p>
@@ -112,7 +112,7 @@ input[type=range]{accent-color:var(--ours);min-height:44px;vertical-align:middle
 
 <section class="band" style="background:var(--froz)"><div class="wrap">
   <h2>Draw something and ask both</h2>
-  <p class="lede">Draw one of the taught categories, or pick a quiz drawing. The router scores each lesson, the expert for the top lesson names the drawing.</p>
+  <p class="lede">Draw one of the taught categories, or pick a quiz drawing. The router says which lesson it looks like. That lesson’s expert names the drawing, or says it is not one of its own, and the next lesson gets a turn.</p>
   <div class="pad" style="margin-top:14px">
     <div>
       <canvas id="draw" width="560" height="560" tabindex="0" aria-label="Drawing pad"></canvas>
@@ -144,11 +144,11 @@ input[type=range]{accent-color:var(--ours);min-height:44px;vertical-align:middle
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const CATS = DEMO.cats, NC = CATS.length, PER = 30, TEACH = DEMO.teach;
+const CATS = DEMO.cats, NC = CATS.length, TEACH = DEMO.teach, PER = DEMO.teach + DEMO.quiz;
 const IMG = B64(DEMO.img), FEAT = f16(B64(DEMO.feat));
 const base = makeBase(DEMO.w, f32(B64(DEMO.mean)), f32(B64(DEMO.std)));
 const feat = (c, j) => FEAT.subarray((c * PER + j) * 128, (c * PER + j + 1) * 128);
-const LESSONS = [[0,2],[3,4],[5,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,1]];
+const LESSONS = DEMO.lessons.map(l => l[1]), LNAME = DEMO.lessons.map(l => l[0]);
 const STEPS = 250;
 let S;
 function reset() {
@@ -176,24 +176,24 @@ function teachOne() {
     const old = S.saved.filter(s => s.lesson < t);
     S.plain.train(PX.concat(old.map(s => s.x)), PY.concat(old.map(s => s.c)), STEPS);
   } else S.plain.train(PX, PY, STEPS);
-  // ours: new expert for this lesson, trained then frozen
-  const e = MLP(128, 64, L.length, 100 + t); e.train(X, Y, STEPS); S.experts.push({ net: e, cats: L });
-  // router rebuilt from scratch on saved drawings of every lesson; it learns categories, lesson score = sum
-  const r = MLP(128, 128, NC, 200 + t); r.train(S.saved.map(s => s.x), S.saved.map(s => s.c), STEPS); S.router = r;
+  // ours: a new expert for this lesson picks between its 5 categories, or says "not one of mine"
+  // (learned from the saved drawings of earlier lessons); then it is frozen
+  const neg = S.saved.filter(s => s.lesson < t);
+  const e = MLP(128, 64, L.length + 1, 100 + t);
+  e.train(X.concat(neg.map(s => s.x)), Y.concat(neg.map(() => L.length)), STEPS);
+  S.experts.push({ net: e, cats: L, name: LNAME[t] });
+  // router rebuilt from scratch on the saved drawings; it only learns WHICH LESSON a drawing is from
+  const r = MLP(128, 64, t + 1, 200 + t); r.train(S.saved.map(s => s.x), S.saved.map(s => s.lesson), STEPS); S.router = r;
   S.done++;
   const q = quiz(); S.hist.push(q); S.trainedNow = true;
 }
 // --- predictions ---
 function predPlain(x) { const p = S.plain.probs(x), T = taught(); let best = T[0]; T.forEach(c => { if (p[c] > p[best]) best = c; }); return { c: best, p, T }; }
-function lessonScores(x) {
-  const p = S.router.probs(x);
-  return S.experts.map(e => e.cats.reduce((a, c) => a + p[c], 0));
-}
-function predOurs(x) {
-  const ls = lessonScores(x), tot = ls.reduce((a, b) => a + b, 0) || 1;
-  let best = -1, bc = 0, bl = 0;
-  S.experts.forEach((e, l) => { const pe = e.net.probs(x); e.cats.forEach((c, i) => { const v = ls[l] / tot * pe[i]; if (v > best) { best = v; bc = c; bl = l; } }); });
-  return { c: bc, lesson: bl, ls: ls.map(v => v / tot) };
+function predOurs(x) { // score = router's belief in the lesson x that expert's belief in the category
+  const ls = S.router.probs(x);
+  let best = -1, bc = 0, bl = 0, nm = 0;
+  S.experts.forEach((e, l) => { const pe = e.net.probs(x); e.cats.forEach((c, i) => { const v = ls[l] * pe[i]; if (v > best) { best = v; bc = c; bl = l; nm = pe[e.cats.length]; } }); });
+  return { c: bc, lesson: bl, ls, notMine: nm, top: ls.indexOf(Math.max(...ls)) };
 }
 function quiz() {
   const T = taught(), per = {};
@@ -205,15 +205,15 @@ function quiz() {
 }
 // --- drawing the page ---
 function draw() {
-  $("lessons").innerHTML = LESSONS.map((L, i) => `<div class="lesson ${i < S.done ? "done" : i === S.done ? "next" : ""}"><b>Lesson ${i + 1}</b><br>${L.map(c => esc(CATS[c])).join(" + ")}<div class="thumbs" data-l="${i}"></div></div>`).join("");
-  document.querySelectorAll(".thumbs").forEach(d => { const L = LESSONS[+d.dataset.l]; L.forEach(c => { for (let j = 0; j < 5; j++) d.appendChild(thumb(c, j)); }); });
+  $("lessons").innerHTML = LESSONS.map((L, i) => `<div class="lesson ${i < S.done ? "done" : i === S.done ? "next" : ""}"><b>${esc(LNAME[i])}</b><br>${L.map(c => esc(CATS[c])).join(", ")}<div class="thumbs" data-l="${i}"></div></div>`).join("");
+  document.querySelectorAll(".thumbs").forEach(d => { const L = LESSONS[+d.dataset.l]; L.forEach(c => { for (let j = 0; j < 2; j++) d.appendChild(thumb(c, j)); }); });
   $("teach").disabled = $("teachAll").disabled = S.done >= LESSONS.length;
   const q = S.hist[S.hist.length - 1], now = S.trainedNow ? "train" : "";
   $("sPlain").textContent = q ? Math.round(q.plain * 100) + "%" : "–";
   $("sOurs").textContent = q ? Math.round(q.ours * 100) + "%" : "–";
   $("pPlain").innerHTML = `<div class="part ${S.done ? now : ""}"><b>One network</b> · ${S.done ? "retrained in every lesson" + ($("replay").checked ? " on the newest drawings plus saved ones" : " on the newest drawings only") : "not trained yet"}</div><div class="part"><b>Shared base</b> · frozen, the same in both</div>`;
-  $("pOurs").innerHTML = `<div class="part ${S.done ? now : ""}"><b>Router</b> · ${S.done ? `rebuilt from scratch on ${S.saved.length} saved drawings` : "not built yet"}</div>
-    <div class="experts">${S.experts.length ? S.experts.map((e, i) => `<div class="part ${i === S.experts.length - 1 ? now : ""}">Expert ${i + 1}<br><span class="small">${i === S.experts.length - 1 && now ? "trained now, then frozen" : "frozen"}</span></div>`).join("") : '<div class="part">No experts yet</div>'}</div>
+  $("pOurs").innerHTML = `<div class="part ${S.done ? now : ""}"><b>Router</b> · ${S.done ? `rebuilt from scratch on ${S.saved.length} saved drawings; it only learns which lesson a drawing is from` : "not built yet"}</div>
+    <div class="experts">${S.experts.length ? S.experts.map((e, i) => `<div class="part ${i === S.experts.length - 1 ? now : ""}">${esc(e.name)}<br><span class="small">${i === S.experts.length - 1 && now ? "trained now, then frozen" : "frozen"}</span></div>`).join("") : '<div class="part">No experts yet</div>'}</div>
     <div class="part"><b>Shared base</b> · frozen, the same in both</div>`;
   const chips = (i, col) => q ? taught().map(c => { const v = q.per[c][i]; return `<span class="cat" style="background:color-mix(in srgb,var(${col}) ${Math.round(v * 70)}%,transparent)">${esc(CATS[c])} <b>${Math.round(v * 100)}%</b></span>`; }).join("") : "";
   $("cPlain").innerHTML = chips(0, "--plain"); $("cOurs").innerHTML = chips(1, "--ours");
@@ -270,8 +270,8 @@ function answer(x) {
   $("aPlain").textContent = CATS[a.c];
   const top = a.T.map(c => [c, a.p[c]]).sort((u, v) => v[1] - u[1]).slice(0, 4), tp = a.T.reduce((s, c) => s + a.p[c], 0);
   $("bPlain").innerHTML = top.map(([c, v]) => `<div class="bar"><span>${esc(CATS[c])}</span><i style="width:${v / tp * 100}%;background:var(--plain)"></i><span>${Math.round(v / tp * 100)}%</span></div>`).join("");
-  $("bRouter").innerHTML = b.ls.map((v, l) => [v, l]).sort((u, w) => w[0] - u[0]).slice(0, 4).map(([v, l]) => `<div class="bar ${l === b.lesson ? "pick" : ""}"><span>Lesson ${l + 1}</span><i style="width:${v * 100}%"></i><span>${Math.round(v * 100)}%</span></div>`).join("");
-  $("eName").textContent = `Expert ${b.lesson + 1} (${LESSONS[b.lesson].map(c => CATS[c]).join(" or ")}) says`;
+  $("bRouter").innerHTML = b.ls.map((v, l) => [v, l]).sort((u, w) => w[0] - u[0]).slice(0, 4).map(([v, l]) => `<div class="bar ${l === b.lesson ? "pick" : ""}"><span>${esc(LNAME[l])}</span><i style="width:${v * 100}%"></i><span>${Math.round(v * 100)}%</span></div>`).join("");
+  $("eName").textContent = `${LNAME[b.lesson]} expert says` + (b.lesson !== b.top ? ` (the ${LNAME[b.top]} expert said "not one of mine", so it fell back)` : "");
   $("aOurs").textContent = CATS[b.c];
 }
 $("ask").onclick = () => { const px = toPixels(); if (!px) return; showSeen(px); answer(base(px)); };
