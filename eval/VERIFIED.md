@@ -110,7 +110,7 @@ The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_
 - Equal memory (network on 44 saved rows/cat): 51.6% (3 seeds). Ceiling (retrained on everything, seed 0): 64.6%.
 
 ### 6d. Ridge router (D=6144) on the plain 128 numbers of base v1: 52.1%. CONFIRMED
-- 6 runs, 52.1% at lesson 60. Memory ~690 drawings' worth per category; the tuned ceiling on the same numbers is 55.8%
+- 6 runs, 52.1% at lesson 60. Memory ~718 drawings' worth per category; the tuned ceiling on the same numbers is 55.8%
   and replay at that memory would keep most of the data, so this is not a fair memory win.
 
 ### 7. Landscape stream
