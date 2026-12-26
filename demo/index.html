@@ -330,7 +330,7 @@ function showLong() {
   const figs = [[last.ours_notmine + "%", "Experts + router, all " + last.task * v.per_task + " categories after lesson " + last.task, "--ours"],
     [last.plain_replay + "%", "Plain network practising on the same saved drawings", "--pr"], [last.plain + "%", "Plain network", "--plain"],
     [last.router_acc + "%", "Router picks the right lesson", "--ink"], [last.ours_oracle + "%", "Experts right when told the lesson", "--ok"],
-    [cost.toFixed(1) + " s", `Training per new lesson on this computer's processor, flat from lesson 1 to ${last.task}`, "--ink"]];
+    ["about " + cost.toFixed(1) + " s", `Training per new lesson on a 4-core processor, the same at lesson 1 and lesson ${last.task}`, "--ink"]];
   $("longFigs").innerHTML = figs.map(([a, b, col]) => `<div class="fig" style="--c:var(${col})"><div class="big">${esc(a)}</div><div>${esc(b)}</div></div>`).join("");
   $("longLegend").innerHTML = SER.map(([, nm, col]) => `<span style="--c:var(${col})">${esc(nm)}</span>`).join("");
   const at = [10, 30, last.task].filter((x, i, a) => a.indexOf(x) === i), row = m => at.map(t => { const d = c.find(e => e.task === t); return d && d[m] != null ? d[m] + "%" : "–"; });
