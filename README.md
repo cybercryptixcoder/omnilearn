@@ -21,7 +21,7 @@ drawing (28x28) -> frozen base network -> 128 numbers
 ```
 
 - **Frozen base.** A small convolutional network (4 layers, 240k weights) trained once on 45 kinds of doodle that never
-  appear in a lesson (30,000 drawings each, with an extra projection layer during training that is then thrown away).
+  appear in a lesson (30,000 drawings each, 2 million drawings seen, with an extra projection layer during training that is then thrown away).
 - **Per-category summaries.** For each category: its average and its 16 strongest directions of variation, in a square-root
   space where the base's numbers look bell-shaped; all other directions borrow a spread pooled over all categories.
   Adding a category never changes another one; forgetting one deletes its summary exactly. (Known family: FeCAM, 2023.)
@@ -35,10 +35,13 @@ sum per category), which is exactly what training that head on every drawing at 
 
 | Test | omnilearn now | Old system (experts + retrained router) | Retrain everything at once (breaks the rules) |
 |---|---|---|---|
-| 60 lessons, 300 doodle categories, look-alike groups, after lesson 60 | **58.8%**, no drawings kept | 39.9%, 20 saved drawings per category | 61.6% |
-| same, random groups | **58.3%** | 33.3% | 61.6% |
-| Four very different skills (digits, clothing photos, doodles, spoken digits) | **93.3%** | 84.0% | 93.3% |
-| In the browser: 18 packs, 90 categories, 150 teaching drawings each | **73.1%** (ordinary network 6.6%) | – | – |
+| 60 lessons, 300 doodle categories, look-alike groups, after lesson 60 | **60.1%**, no drawings kept | 40.3% (20 saved drawings per category) | 61.6% |
+| same, random groups | **59.7%** | 34.1% | 61.6% |
+| same memory as omnilearn spent on saved drawings instead | – | 48.1% (network on 44 saved per category) | – |
+| Four very different skills (digits, clothing photos, doodles, spoken digits) | **92.2%** | 84.0% | 93.0% |
+| In the browser: 18 packs, 90 categories | **74.5%** | network with 60 saved per category (same memory) 65.6%; ordinary network 7.0% | – |
+
+It does not beat retraining on everything; it gets within 1.5 points of it without keeping a single drawing.
 
 ## Repository
 

@@ -208,12 +208,12 @@
     return {
       grow(n) { nout = Math.max(nout, n); },
       probs(x) { return softmax(fwd(x).o); },
-      train(X, Y, steps = 150, bs = 32, lr = 2e-3) {
+      train(X, Y, steps = 150, bs = 32, lr = 2e-3, X2 = null, Y2 = null) {
         const G = P.map(p => new Float32Array(p.length)), [g1, gb1, g2, gb2] = G;
         for (let st = 0; st < steps; st++) {
           for (const g of G) g.fill(0);
           for (let n = 0; n < bs; n++) {
-            const i = Math.floor(r() * X.length), x = X[i], { h, o } = fwd(x), d = softmax(o); d[Y[i]] -= 1;
+            const useSaved = X2 && X2.length && (n & 1), i = Math.floor(r() * (useSaved ? X2.length : X.length)), x = useSaved ? X2[i] : X[i], yv = useSaved ? Y2[i] : Y[i], { h, o } = fwd(x), d = softmax(o); d[yv] -= 1;
             const dh = new Float32Array(nh);
             for (let j = 0; j < nh; j++) { if (h[j] <= 0) continue; let a = 0; const r0 = j * maxOut;
               for (let k = 0; k < nout; k++) { g2[r0 + k] += h[j] * d[k]; a += d[k] * W2[r0 + k]; } dh[j] = a; }
@@ -334,6 +334,9 @@
     const G = new Float64Array(Dm * Dm);
     let classes = [], lessons = [], W = null, bias = null, updates = 0, drawingsSeen = 0, plainSlots = 0; // W: Dm x K (row-major by j then k)
     let plain = PlainNet(dim, 128, 512, 7);
+    // fair rival: an ordinary network that keeps SAVED drawings (REPLAY_K per category, about the same memory as
+    // omnilearn's summaries + experts) and practises on them alongside every new lesson
+    const REPLAY_K = opt.replayK || 60; let replay = PlainNet(dim, 128, 512, 11), saved = []; const rr = rng(99);
     const listeners = [];
     function emit(ev) { for (const f of listeners) try { f(ev); } catch (e) { } }
 
@@ -392,6 +395,9 @@
       }
       const t1 = now(); solve(); const t2 = now();
       plain.grow(plainSlots); plain.train(plainX, plainY, o.plainSteps || 150);
+      replay.grow(plainSlots); replay.train(plainX, plainY, o.plainSteps || 150, 32, 2e-3, saved.map(s => s.f), saved.map(s => s.y));
+      { const byY = new Map(); plainX.forEach((f, i) => { if (!byY.has(plainY[i])) byY.set(plainY[i], []); byY.get(plainY[i]).push(f); });
+        for (const [y, fs] of byY) { const idx = fs.map((_, i) => i).sort(() => rr() - 0.5).slice(0, REPLAY_K); for (const i of idx) saved.push({ f: fs[i], y }); } }
       updates++; lessons.push(lesson); lesson.ms = { memory: t1 - t0, solve: t2 - t1, plain: now() - t2 };
       emit({ type: "teach", lesson }); return lesson;
     }
@@ -416,6 +422,11 @@
       p.forEach((v, k) => m.set(classes[k].lesson, (m.get(classes[k].lesson) || 0) + v));
       return [...m].map(([lesson, p]) => ({ lesson, p })).sort((a, b) => b.p - a.p);
     }
+    function replayPredict(f, top = 5) {
+      if (!classes.length) return [];
+      const p = replay.probs(f);
+      return classes.map((c, k) => ({ label: c.label, lesson: c.lesson, p: p[c.pi], k })).sort((a, b) => b.p - a.p).slice(0, top);
+    }
     function plainPredict(f, top = 5) {
       if (!classes.length) return [];
       const p = plain.probs(f);
@@ -425,7 +436,7 @@
     function forget(label, feats) {
       const ci = classes.findIndex(c => c.label === label); if (ci < 0) return false;
       const c = classes[ci]; addToMemory(feats.map(expand), c.w, -1);
-      gh.forget(label); classes.splice(ci, 1); for (const l of lessons) l.labels = l.labels.filter(x => x !== label);
+      gh.forget(label); saved = saved.filter(x => x.y !== c.pi); classes.splice(ci, 1); for (const l of lessons) l.labels = l.labels.filter(x => x !== label);
       lessons = lessons.filter(l => l.labels.length); solve(); updates++; emit({ type: "forget", label }); return true;
     }
     // built-in packs
@@ -457,11 +468,12 @@
           for (const f of feats) {
             row.n++; if (predict(f, 1)[0].k === ci) row.omni++; if (opt.quizBoth) { row.ridge = (row.ridge || 0) + (predict(f, 1, "ridge")[0].k === ci ? 1 : 0); }
             const pp = plain.probs(f); let b = 0; for (let k = 1; k < pp.length; k++) if (pp[k] > pp[b]) b = k; if (b === classes[ci].pi) row.plain++;
+            const rp = replay.probs(f); let b2 = 0; for (let k = 1; k < rp.length; k++) if (rp[k] > rp[b2]) b2 = k; if (b2 === classes[ci].pi) row.replay = (row.replay || 0) + 1;
           }
         }
-        if (row.n) { res.overall.omni += row.omni; res.overall.plain += row.plain; res.overall.n += row.n; row.omni /= row.n; row.plain /= row.n; if (row.ridge != null) { res.overall.ridge = (res.overall.ridge || 0) + row.ridge; row.ridge /= row.n; } res.lessons.push(row); }
+        if (row.n) { res.overall.omni += row.omni; res.overall.plain += row.plain; res.overall.n += row.n; res.overall.replay = (res.overall.replay || 0) + (row.replay || 0); row.replay = (row.replay || 0) / row.n; row.omni /= row.n; row.plain /= row.n; if (row.ridge != null) { res.overall.ridge = (res.overall.ridge || 0) + row.ridge; row.ridge /= row.n; } res.lessons.push(row); }
       }
-      if (res.overall.n) { res.overall.omni /= res.overall.n; res.overall.plain /= res.overall.n; if (res.overall.ridge != null) res.overall.ridge /= res.overall.n; }
+      if (res.overall.n) { res.overall.omni /= res.overall.n; res.overall.plain /= res.overall.n; res.overall.replay /= res.overall.n; if (res.overall.ridge != null) res.overall.ridge /= res.overall.n; }
       return res;
     }
     // feature extraction for a person's drawing, with gentle variations when teaching from few drawings
@@ -469,15 +481,18 @@
       const opts = variations ? JITTER : [{}];
       return opts.map(o => { const img = rasterize(strokes, o); return { img, f: baseFeatures(img) }; });
     }
-    function reset() { G.fill(0); gh = GaussHead({ dim, mean, std }); experts.clear(); plainSlots = 0; plain = PlainNet(dim, 128, 512, 7); classes = []; lessons = []; W = null; updates = 0; drawingsSeen = 0; emit({ type: "reset" }); }
+    function reset() { G.fill(0); gh = GaussHead({ dim, mean, std }); experts.clear(); plainSlots = 0; plain = PlainNet(dim, 128, 512, 7); replay = PlainNet(dim, 128, 512, 11); saved = []; classes = []; lessons = []; W = null; updates = 0; drawingsSeen = 0; emit({ type: "reset" }); }
     return {
       dim, D: Dm, lambda: LAMBDA, packs, rasterize, features: baseFeatures, drawingFeatures, expand,
       head: () => HEAD, setHead: h => { HEAD = h; }, gaussStoredNumbers: () => gh.storedNumbers(),
-      teach, teachPack, predict, lessonScores, plainPredict, quiz, forget, forgetPackLabel, reset,
+      teach, teachPack, predict, lessonScores, replayPredict, replayKept: () => saved.length, replayK: REPLAY_K, plainPredict, quiz, forget, forgetPackLabel, reset,
       on: f => listeners.push(f),
       lessons: () => lessons.slice(), classes: () => classes.map(c => ({ label: c.label, lesson: c.lesson, n: c.n, source: c.source, images: c.images })),
-      stats: () => ({ classes: classes.length, lessons: lessons.length, updates, drawingsSeen, drawingsKept: 0,
-        memoryBytes: (Dm * (Dm + 1) / 2 + Dm * classes.length) * 8, D: Dm })
+      stats: () => { const expertNums = [...experts.values()].reduce((t, e) => t + (e.net ? dim * 128 + 128 + 128 * e.labels.length + e.labels.length : 0), 0);
+        const omniNumbers = gh.storedNumbers() + expertNums;
+        return { classes: classes.length,
+        omniNumbers, omniDrawingsWorth: omniNumbers * 4 / 784, replayKeptDrawings: saved.length, replayK: REPLAY_K, lessons: lessons.length, updates, drawingsSeen, drawingsKept: 0,
+        memoryBytes: (Dm * (Dm + 1) / 2 + Dm * classes.length) * 8, D: Dm }; }
     };
   }
   const API = { load, rasterize, unpack4 };
