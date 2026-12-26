@@ -134,6 +134,18 @@ The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_
 - Ceiling (network on all four skills' training rows): 92.6% in my run, 93.0-93.2% in the integrator's. So it matches
   retraining on everything, within about half a point. No saved drawings; settings were picked on doodles, not here.
 
+### 10. Mechanisms: varied copies (4 per drawing, learn and answer) + lesson-level term, newest base: 61.3% / 60.8%. CONFIRMED, but the like-for-like gap to the ceiling is 2.2 points, not 0.3
+- My own varied-copy features (`verify/aug/make_aug.py`: same recipe as theirs, my own random draws; view 0 equals the
+  base features exactly), their statfuse unchanged, wrapper `verify/aug/statfuse_aug.py` (weights 0.5/2/0.5 as they
+  picked on validation rows). Lesson 60: **61.3% look-alike, 60.8% random** (3 seeds each; 61.9% on validation rows), matching their claim.
+- Memory unchanged: copies exist only while a lesson is present and while answering; 29 drawings' worth per category.
+  Cost: 5 base passes per answer (5x the browser time per drawing).
+- Like for like: the ceiling given the same copies (keeps every drawing's 5 views, 1024-wide network, answers by
+  averaging over 5 views, seed 0) reaches **63.5%**, not 61.6%. So the learner is 2.2 points under retraining on
+  everything with the same trick, not 0.3.
+- Same-memory replay given the same copies (29 saved drawings per category, all 5 views, averaged answers): **48.4%**
+  (3 seeds). The learner's margin at equal memory is +12.9 points, so the copies help the learner more than replay.
+
 ### 7. Landscape stream
 - Retracted its own "grow the features" wins after finding their stored generators were as big as the raw data. Its
   equal-memory table agrees with the checks here. Nothing left to verify as a win.
