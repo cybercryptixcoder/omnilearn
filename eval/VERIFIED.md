@@ -158,6 +158,20 @@ The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_
   was 66.0%, so my recipe runs a little low on this base; the honest statement is "at least 2 points under retraining
   on everything with the same trick".
 
+### 11. Few-shot teaching (each lesson brings only 5 or 10 drawings per category, as when a person teaches in the app)
+Residual base, look-alike lessons, test rows, lesson 60, 3 seeds (`omnibench.py --shots 5|10`):
+
+| Method | 5 drawings/cat | 10 drawings/cat |
+|---|---|---|
+| Gaussians + experts (keeps no drawings) | 32.9 | 41.0 |
+| Network on all the drawings it was shown (keeps 5 or 10 per category, less memory than the Gaussians) | 33.6 | 40.4 |
+| Retrain on everything (ceiling; here "everything" is just those 5 or 10) | 35.0 | 41.8 |
+| Statistics head D=2048 | 31.1 | see results |
+
+With so few drawings, keeping them all is cheap (5 x 128 numbers per category, less than the Gaussians' 2,192), and it
+does as well or better. The learner's advantage is for lessons with many drawings; for a person teaching a handful,
+it is level with simply keeping them. The app should not claim an edge there.
+
 ### 7. Landscape stream
 - Retracted its own "grow the features" wins after finding their stored generators were as big as the raw data. Its
   equal-memory table agrees with the checks here. Nothing left to verify as a win.
