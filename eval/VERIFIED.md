@@ -21,8 +21,10 @@ The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_
   keeping no drawings.
 - **Highest verified number: Gaussians + experts on the base stream's residual base (res_mlp), 63.3% (look-alike) /
   62.9% (random) at lesson 60**, 63.8% on validation rows, 29 drawings' worth per category. Replay at the same memory
-  on that base: 51.6%. Ceiling there: 64.6%. Caveat: that base has 776k weights, about 3x v1's cost in the browser
+  on that base: 51.6%. Ceiling there: 64.6% (mine, seed 0) to 66.0% (integrator's run); I count the higher one. Caveat: that base has 776k weights, about 3x v1's cost in the browser
   (~160 ms per drawing in node); v1_mlp_2m above is the same size and cost as v1.
+- **App: 78.9% after 18 packs reproduces**, but its "same memory" replay rival holds ~64% of the learner's bytes, and the
+  app also keeps an unused-by-default ridge matrix (~4.9 MB). See claim 8.
 - **The old ceiling (50.4%) was under-trained.** Trained wider and longer (picked on validation rows) the network
   retrained on everything reaches **55.8% ± 0.2** at lesson 60 (7 runs). Any claim "beats retraining on everything"
   that used 50.4% has to be restated against 55.8% on the same features.
@@ -112,6 +114,18 @@ The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_
 ### 6d. Ridge router (D=6144) on the plain 128 numbers of base v1: 52.1%. CONFIRMED
 - 6 runs, 52.1% at lesson 60. Memory ~718 drawings' worth per category; the tuned ceiling on the same numbers is 55.8%
   and replay at that memory would keep most of the data, so this is not a fair memory win.
+
+### 8. Final app (integrator): residual base + Gaussians + experts, 78.9% after 18 packs vs replay 70.0% vs ordinary 7.8%. CONFIRMED, memory caveat
+- Rerun: `node integrator/test_engine.js` with the current app data (residual base): 78.9% after 18 packs (90
+  categories), ordinary network 7.8%; first pack falls 51% -> 47% as look-alike packs arrive (crowding, not forgetting).
+- Memory as the app counts it: Gaussians + experts 1.07M numbers (5,468 drawings' worth, ~61 per category with only
+  90 categories). The replay rival keeps 60 saved feature rows per category = 5,400 rows x 128 numbers = 0.69M numbers.
+  So the rival holds about 64% of the learner's bytes, not the same memory; equal bytes would be ~93 rows per category.
+- The engine also keeps the ridge head's 1024 x 1024 sums (float64, ~4.9 MB) for the switchable "ridge" view. The
+  default head does not use them, but they are held; either drop them in the shipped app or count them.
+- The benchmark answers the fairness question properly: at equal memory on the residual base the margin is 63.3% vs
+  51.6% (+11.7), so the app's direction is right even if its rival is slightly smaller.
+- Integrator's ceiling on the residual features (66.0%) is higher than mine (64.6%); the verified table uses 66.0%.
 
 ### 7. Landscape stream
 - Retracted its own "grow the features" wins after finding their stored generators were as big as the raw data. Its
