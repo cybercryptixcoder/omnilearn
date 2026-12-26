@@ -12,7 +12,7 @@ const OWN_COLORS = ["#E0457B", "#1F9E89", "#B5651D", "#5B8DEF", "#9C6ADE", "#D9A
 const OPENING = [0, 4, 6];
 const LOG_KEY = "omnilearn.session.v1";
 
-let DATA, host, PACKS = [], S = null, prevMem = null;
+let DATA, host, PACKS = [], S = null;
 const lessonColor = new Map(), labelLesson = new Map(), forgotten = new Set(), ownDrawings = new Map();
 let jobs = [], running = false, current = null, mode = "draw", quizItem = null, lastSee = null, insideOpen = null;
 const tally = { n: 0, omni: 0, plain: 0 };
@@ -140,9 +140,9 @@ async function pump() {
 
 /* ---------- state ---------- */
 function applyState(st, entry) {
-  prevMem = S && S.memory ? S.memory : null; S = st;
+  S = st;
   for (const l of S.lessons) { colorOf(l.name); for (const lb of l.labels) labelLesson.set(lb, l.name); }
-  renderHeader(entry); renderShelf(); renderMemPic(entry); renderMemory(); renderVersions(); if (insideOpen) renderInside(insideOpen);
+  renderHeader(entry); renderShelf(); flashSummaries(entry); renderMemory(); renderVersions(); if (insideOpen) renderInside(insideOpen);
   requestSee(); if (entry && !entry.light) save();
 }
 function save() { try { localStorage.setItem(LOG_KEY, JSON.stringify({ log, tally, colors: [...lessonColor], history: S ? S.history : [] })); } catch (e) { } }
@@ -153,30 +153,17 @@ function renderHeader(entry) {
   $("ticks").innerHTML = ls.map((l, i) => `<i style="--c:${colorOf(l.name)}" title="${esc(l.name)}"></i>`).join("");
   $("vnum").textContent = "v" + S.version;
   $("vinfo").innerHTML = ls.length
-    ? `${ls.length} lesson${ls.length > 1 ? "s" : ""}, ${st.classes} things known<br>${(st.memoryBytes / 1e6).toFixed(1)} MB memory, 0 drawings kept`
+    ? `${ls.length} lesson${ls.length > 1 ? "s" : ""}, ${st.classes} things known<br>${bigNum(S.kept.total)} numbers kept, no drawings`
     : "Nothing learned yet<br>Teach a lesson to start";
 }
 
 /* ---------- memory picture ---------- */
-function renderMemPic(entry) {
-  const cv = $("vMem"), d = 2, w = cv.clientWidth || 200, h = Math.round(w * .4);
-  cv.width = w * d; cv.height = h * d; const g = cv.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
-  const ink = inkColor(), m = S.memory, N = 32, sq = h, cs = sq / N;
-  const hi = entry ? colorOf(entry.lesson || "") : null;
-  g.fillStyle = cssColor("--well"); g.fillRect(0, 0, sq, sq);
-  for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) {
-    const v = m.g[a * N + b] || 0, dv = entry && entry.kind !== "forget" ? m.d[a * N + b] || 0 : 0, ch = hi && dv > .55;
-    g.globalAlpha = ch ? .55 + dv * .45 : .05 + v * .4; g.fillStyle = ch ? hi : ink;
-    g.fillRect(b * cs, a * cs, cs + .3, cs + .3);
-  }
-  g.globalAlpha = 1;
-  const labels = S.classes.map(c => c.label), x0 = sq + 8, cw = Math.max(1, Math.min(7, (w - x0) / Math.max(1, labels.length)));
-  labels.forEach((lb, i) => { const sl = m.slots[lb]; if (!sl) return; const col = colorOf(labelLesson.get(lb) || "");
-    for (let a = 0; a < N; a++) { g.globalAlpha = Math.min(1, Math.abs(sl[a]) * .9 + .08); g.fillStyle = col; g.fillRect(x0 + i * cw, a * cs, Math.max(1, cw - (cw > 3 ? 1 : 0)), cs + .3); } });
-  g.globalAlpha = 1;
-  const st = S.stats;
-  $("memNote").textContent = st.classes ? `Learned. ${(st.memoryBytes / 1e6).toFixed(1)} MB, and ${st.drawingsSeen.toLocaleString()} drawings seen, none kept.` : "Empty until the first lesson.";
-  if (entry) { const box = cv.closest(".stage"); box.style.setProperty("--c", hi || ink); box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); }
+function bigNum(n) { return n >= 1e6 ? (n / 1e6).toFixed(1) + " million" : n >= 1e4 ? Math.round(n / 1e3) + " thousand" : n.toLocaleString(); }
+function flashSummaries(entry) {
+  const k = S.stats.classes;
+  $("sumNote").textContent = k ? `${k} summaries, the average and spread of each thing's drawings. ${S.stats.drawingsSeen.toLocaleString()} drawings seen, none kept.` : "One per thing it knows. Empty until the first lesson.";
+  const nl = S.lessons.length; $("expNote").textContent = nl ? `${nl} expert${nl > 1 ? "s" : ""}, one per lesson, each frozen once learned.` : "One per lesson, frozen once learned.";
+  if (entry && !entry.light) for (const id of ["vSum", "vExperts"]) { const box = $(id).closest(".stage"); box.style.setProperty("--c", colorOf(entry.lesson || "")); box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); }
 }
 
 /* ---------- trace ---------- */
@@ -188,17 +175,33 @@ function drawBase(r) {
     g.globalAlpha = .08 + a * .92; g.fillStyle = ink; g.fillRect((i % 16) * cw + .5, ((i / 16) | 0) * ch + .5, cw - 1.5, ch - 1.5); }
   g.globalAlpha = 1;
 }
-function drawExp(r) {
-  const cv = $("vExp"), w = cv.clientWidth || 80, d = 2; cv.width = w * d; cv.height = w * d;
-  const g = cv.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, w); const ink = inkColor(), c = w / 32;
-  g.fillStyle = ink;
-  for (let i = 0; i < 1024; i++) { const v = r && r.expanded ? r.expanded[i] : 0; if (v <= 0) { g.globalAlpha = .07; } else g.globalAlpha = Math.min(1, .25 + Math.sqrt(v / r.hmax) * .8);
-    g.fillRect((i % 32) * c, ((i / 32) | 0) * c, c - .4, c - .4); }
+function drawSummaries(r) { // one cell per thing, in its lesson's colour; lit by how strongly this drawing matches it
+  const cv = $("vSum"), w = cv.clientWidth || 200, h = Math.round(w * .4), d = 2; cv.width = w * d; cv.height = h * d;
+  const g = cv.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  const cls = S ? S.classes : []; if (!cls.length) { g.fillStyle = cssColor("--well"); g.fillRect(0, 0, w, h); return; }
+  const byLabel = r && r.predict ? new Map(r.predict.map(x => [x.label, x.p])) : null, top = r && r.predict ? r.predict[0].label : null;
+  const cols = Math.max(5, Math.ceil(Math.sqrt(cls.length * w / h))), rows = Math.ceil(cls.length / cols), cw = w / cols, ch = Math.min(h / rows, cw);
+  cls.forEach((c, i) => {
+    const x = (i % cols) * cw, y = ((i / cols) | 0) * ch, p = byLabel ? byLabel.get(c.label) || 0 : null;
+    g.globalAlpha = p == null ? .55 : .12 + Math.min(1, Math.sqrt(p)) * .88; g.fillStyle = colorOf(c.lesson); g.fillRect(x + .5, y + .5, cw - 1.5, ch - 1.5);
+    if (c.label === top) { g.globalAlpha = 1; g.strokeStyle = inkColor(); g.lineWidth = 2; g.strokeRect(x + 1, y + 1, cw - 3, ch - 3); }
+  });
   g.globalAlpha = 1;
-  $("expNote").textContent = r && r.active ? `Frozen. ${r.active} of 1,024 switched on.` : "Frozen. Spreads them into 1,024.";
+}
+function drawExperts(r) { // one block per lesson; lit by the share of belief on that lesson
+  const cv = $("vExperts"), w = cv.clientWidth || 160, h = Math.round(w / 2), d = 2; cv.width = w * d; cv.height = h * d;
+  const g = cv.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  const ls = S ? S.lessons : []; if (!ls.length) return;
+  const lp = r && r.lessons ? new Map(r.lessons.map(x => [x.lesson, x.p])) : null;
+  const cols = Math.min(ls.length, Math.max(3, Math.ceil(Math.sqrt(ls.length * 2)))), rows = Math.ceil(ls.length / cols), cw = w / cols, ch = h / rows;
+  ls.forEach((l, i) => { const p = lp ? lp.get(l.name) || 0 : null, x = (i % cols) * cw, y = ((i / cols) | 0) * ch;
+    g.globalAlpha = p == null ? .55 : .12 + Math.min(1, Math.sqrt(p)) * .88; g.fillStyle = colorOf(l.name); g.fillRect(x + 1, y + 1, cw - 3, ch - 3);
+    g.globalAlpha = 1; const s = Math.min(cw, ch) * .28; if (s >= 6) { g.fillStyle = onColor(colorOf(l.name)); g.globalAlpha = p == null ? .7 : .35 + Math.min(1, Math.sqrt(p)) * .65;
+      const lx = x + cw / 2 - s / 2, ly = y + ch / 2 - s * .35; g.fillRect(lx, ly + s * .45, s, s * .6); g.lineWidth = Math.max(1.2, s * .13); g.strokeStyle = g.fillStyle; g.beginPath(); g.arc(lx + s / 2, ly + s * .45, s * .3, Math.PI, 0); g.stroke(); } });
+  g.globalAlpha = 1;
 }
 function renderTrace(r) {
-  drawBase(r && !r.empty ? r : null); drawExp(r && !r.empty ? r : null);
+  const rr = r && !r.empty ? r : null; drawBase(rr); drawSummaries(rr); drawExperts(rr);
   const rows = $("rows"), ans = $("ans"), plain = $("plain");
   const seen = $("seen").getContext("2d"), im = seen.createImageData(28, 28);
   for (let i = 0; i < 784; i++) { const v = 255 - Math.round(Math.min(1, (r && r.img ? r.img[i] : 0)) * 255); im.data.set([v, v, v, 255], i * 4); }
@@ -253,9 +256,10 @@ function setAnswer(r) {
     w.textContent = S && S.lessons.length ? "…" : "nothing yet"; w.className = "word";
     why.textContent = S && S.lessons.length ? "Draw something, or press Quiz me." : "It hasn't been taught anything.";
     $("plainWord").textContent = "…"; $("plainWhy").textContent = "An ordinary network, retrained on each new lesson.";
-    $("fb").hidden = true; return;
+    $("fb").hidden = true; $("alt").hidden = true; return;
   }
   const top = r.predict[0], c = colorOf(top.lesson);
+  const alt = $("alt"); if (r.memory) { alt.hidden = false; alt.innerHTML = `For comparison, the closed-form memory says <b>${esc(r.memory.label)}</b>.`; } else alt.hidden = true;
   ans.classList.remove("idle"); ans.style.setProperty("--c", c); ans.style.setProperty("--on", onColor(c));
   if (w.textContent !== top.label) { w.textContent = top.label; ans.classList.remove("pop"); void ans.offsetWidth; ans.classList.add("pop"); }
   w.className = "word"; requestAnimationFrame(() => { fit(w, innerWidth < 640 ? 54 : 66, 22); fit($("plainWord"), 38, 18); });
@@ -319,7 +323,7 @@ function renderShelf() {
 function tile(name, labels, c, taughtL, pack, queued) {
   const idx = pack ? pack.index + 1 : "";
   const isCur = current && current.name === name;
-  if (isCur) return `<div class="tile learning" data-name="${esc(name)}" style="--c:${c}"><div class="tn">${esc(name)}</div><div class="tl">Learning now. ${current.kind === "custom" ? "Your drawings" : "150 drawings of each thing"} go into memory, then they're thrown away.</div><div class="tab"></div></div>`;
+  if (isCur) return `<div class="tile learning" data-name="${esc(name)}" style="--c:${c}"><div class="tn">${esc(name)}</div><div class="tl">Learning now. ${current.kind === "custom" ? "Your drawings are" : "150 drawings of each thing are"} summarised, then thrown away.</div><div class="tab"></div></div>`;
   if (!taughtL) {
     const q = queued.has(name);
     return `<div class="tile ${q ? "queued" : ""}" data-name="${esc(name)}" style="--c:${c}"><div class="tn">${esc(name)}</div><span class="tno">${idx}</span><div class="tl">${labels.map(esc).join(", ")}</div>${q ? `<div class="tl">Waiting its turn</div><div class="tab"></div>` : `<button class="btn go" type="button" data-teach="${pack ? pack.index : ""}" aria-label="Teach ${esc(name)}">Teach</button>`}</div>`;
@@ -338,7 +342,7 @@ function renderInside(name) {
   if (!l && !(p && p.labels.some(lb => forgotten.has(lb)))) { box.hidden = true; insideOpen = null; return; }
   const c = colorOf(name); box.style.setProperty("--c", c); box.hidden = false; insideOpen = name;
   const ink = hexInk();
-  box.innerHTML = `<div class="ih"><div><h3><i></i>${esc(name)}</h3><p class="sub">${p ? "Learned from 150 drawings of each thing. The drawings were thrown away; four of them are shown." : "Learned from your drawings and gentle variations of them."} You can make it forget one thing exactly: its share is subtracted from memory and nothing else moves.</p></div><button class="btn" type="button" data-close>Close</button></div>
+  box.innerHTML = `<div class="ih"><div><h3><i></i>${esc(name)}</h3><p class="sub">${p ? "Learned from 150 drawings of each thing. The drawings were thrown away; four of them are shown." : "Learned from your drawings and gentle variations of them."} You can make it forget one thing exactly: its summary is deleted and nothing else moves.</p></div><button class="btn" type="button" data-close>Close</button></div>
   <div class="things5">${labels.map((lb, j) => {
     const gone = forgotten.has(lb) || !(l && l.labels.includes(lb));
     let th = "";
@@ -359,7 +363,8 @@ function renderMemory() {
     figs.push([pct(last.overall.plain), `plain network on the same quiz`, "var(--ink3)"]);
     if (fl && H.length > 1) figs.push([`${pct(fl.omni)} vs ${pct(fl.plain)}`, `on the first lesson, ${fl.lesson}, today`, colorOf(fl.lesson), "wide"]);
   }
-  if (S.stats.classes) figs.push([(S.stats.memoryBytes / 1e6).toFixed(1) + " MB", "memory, the same size every lesson adds to", "var(--ink)"], ["0", `drawings kept, out of ${S.stats.drawingsSeen.toLocaleString()} seen`, "var(--ink)"]);
+  if (S.stats.classes) figs.push([String(Math.round(S.kept.total / 128 / S.stats.classes)), "drawings' worth of numbers kept per thing, in place of the drawings themselves", "var(--ink)"], ["0", `drawings kept, out of ${S.stats.drawingsSeen.toLocaleString()} seen`, "var(--ink)"]);
+  if (last && last.overall.n && last.overall.ridge != null) figs.splice(2, 0, [pct(last.overall.ridge), "closed-form memory, run beside it for comparison", "var(--ink2)"]);
   $("figs").innerHTML = figs.map(([b, s, c, w]) => `<div class="fig ${w || ""}" style="--c:${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
   drawChart(); renderMaps();
 }
@@ -375,6 +380,7 @@ function drawChart() {
   s += `<polygon points="${po} ${H.map((h, i) => `${X(n - 1 - i)},${Y(H[n - 1 - i].overall.plain)}`).join(" ")}" fill="var(--ink)" opacity=".07"/>`;
   s += `<polyline points="${pp}" fill="none" stroke="var(--ink3)" stroke-width="2.5" stroke-dasharray="6 5" stroke-linejoin="round"/>`;
   s += H.map((h, i) => `<circle cx="${X(i)}" cy="${Y(h.overall.plain)}" r="3.5" fill="var(--paper)" stroke="var(--ink3)" stroke-width="2"/>`).join("");
+  if (H.every(h => h.overall.ridge != null)) s += `<polyline points="${H.map((h, i) => `${X(i)},${Y(h.overall.ridge)}`).join(" ")}" fill="none" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>`;
   s += `<polyline points="${po}" fill="none" stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round"/>`;
   s += H.map((h, i) => `<rect x="${X(i) - 6}" y="${Y(h.overall.omni) - 6}" width="12" height="12" fill="${colorOf(h.lesson || "")}" stroke="var(--ink)" stroke-width="1.5"><title>v${h.v}: ${esc(h.lesson || "")}, ${pct(h.overall.omni)}</title></rect>`).join("");
   const L = H[n - 1];
@@ -408,7 +414,7 @@ function renderVersions() {
     if (h.kind === "pack") { t = `Taught ${h.lesson}`; d = `${h.drawings.toLocaleString()} drawings seen, then thrown away. Took ${(h.ms / 1000).toFixed(1)} s.`; }
     else if (h.kind === "custom") { t = `Taught your lesson ${h.lesson}`; d = `${h.drawings} of your drawings of ${lb}, plus variations. Took ${(h.ms / 1000).toFixed(1)} s.`; }
     else if (h.kind === "correct") { t = h.isNew ? `Learned something new: ${lb}` : `Learned from your drawing: ${lb}`; d = `One drawing plus seven gentle variations. Took ${(h.ms / 1000).toFixed(1)} s.`; }
-    else { t = `Forgot ${lb} exactly`; d = `Its share was subtracted from memory. Nothing else moved.`; }
+    else { t = `Forgot ${lb} exactly`; d = `Its summary was deleted. Nothing else moved.`; }
     const sc = h.overall.n ? `All lessons ${pct(h.overall.omni)}. Plain ${pct(h.overall.plain)}.` : "";
     return `<div class="ver ${h.kind === "forget" ? "forget" : ""}" style="--c:${c}"><div class="vn">v${h.v}${i === H.length - 1 ? `<span class="now">now</span>` : ""}</div><div class="vt">${esc(t)}</div><div class="vd">${esc(d)}</div><div class="vs">${esc(sc)}</div></div>`;
   }).join("");
@@ -457,14 +463,14 @@ function teachPack(i, opt = {}) { const p = PACKS[i]; if (!p || jobs.find(j => j
 
 /* ---------- learning motion ---------- */
 function busyMemory(j) {
-  const st = $("vMem").closest(".stage");
+  const st = $("vSum").closest(".stage");
   if (!j) { st.classList.remove("busy"); return; }
   st.style.setProperty("--c", j.color || colorOf(j.name)); st.classList.add("busy");
-  $("memNote").textContent = j.kind === "forget" ? `Subtracting ${j.label} from memory…` : `Writing ${j.kind === "correct" ? "your drawing" : j.name} into memory…`;
+  $("sumNote").textContent = j.kind === "forget" ? `Deleting the summary of ${j.label}…` : `Summarising ${j.kind === "correct" ? "your drawing" : j.name}…`;
 }
 function flyIn(j) {
   if (j.quiet || matchMedia("(prefers-reduced-motion: reduce)").matches || j.kind === "forget") return;
-  const target = $("vMem").getBoundingClientRect(); if (!target.width) return;
+  const target = $("vSum").getBoundingClientRect(); if (!target.width) return;
   let srcs = [];
   if (j.kind === "pack") { const p = PACKS[j.index], c = onColor(colorOf(p.name)) === "#ffffff" ? colorOf(p.name) : "#151515";
     p.ids.forEach((ci, k) => { for (let t = 0; t < 3; t++) srcs.push(doodleURL("t" + ci + "k" + t, thumbImg(ci, t), 68, colorOf(p.name))); }); }
@@ -589,12 +595,12 @@ function bind() {
     if (!armed) { armed = setTimeout(() => { armed = 0; b.textContent = "Start over"; }, 4000); b.textContent = "Yes, forget everything"; return; }
     clearTimeout(armed); armed = 0; b.textContent = "Start over"; jobs = [];
     const st = await call("reset"); log = []; tally.n = tally.omni = tally.plain = 0; forgotten.clear(); renderScore(); save();
-    S = null; prevMem = null; applyState(st, null); pad.clear(); leaveQuiz(); $("padEmpty").hidden = false; $("inside").hidden = true; insideOpen = null;
+    S = null; applyState(st, null); pad.clear(); leaveQuiz(); $("padEmpty").hidden = false; $("inside").hidden = true; insideOpen = null;
     toast("Started over. It knows nothing now.");
   };
   for (const id of ["pick", "own"]) $(id).addEventListener("click", e => { if (e.target.id === id) $(id).hidden = true; });
   addEventListener("keydown", e => { if (e.key === "Escape") { $("pick").hidden = true; $("own").hidden = true; } });
-  let rz = 0; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (!S) return; drawChart(); renderMemPic(null); renderTrace(lastSee); }); }).observe(document.body);
+  let rz = 0; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (!S) return; drawChart(); renderTrace(lastSee); }); }).observe(document.body);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { dcache.clear(); if (S) applyState(S, null); pad.redraw(); });
 }
 

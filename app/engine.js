@@ -231,10 +231,91 @@
     };
   }
 
+  // ---------- per-category Gaussians in square-root space (mechanisms stream, js/gauss_head.js, unchanged) ----------
+  function GaussHead(opt) {
+    const d = opt.dim || 128, P = opt.power || 0.5, ALPHA = opt.alpha == null ? 0.2 : opt.alpha, N0 = opt.n0 || 50;
+    const mean = opt.mean, std = opt.std;
+    const cats = new Map();                  // label -> {n, s: Float64Array(d), ss: Float64Array(d*d)}
+    let poolSS = new Float64Array(d * d), poolN = 0, dirty = true, fac = null;
+
+    function tr(f) {                         // normalised feature -> sqrt-space vector
+      const y = new Float64Array(d);
+      for (let i = 0; i < d; i++) { const r = f[i] * (std ? std[i] : 1) + (mean ? mean[i] : 0); y[i] = Math.pow(r > 0 ? r : 0, P); }
+      return y;
+    }
+    function scatterOf(c) {                  // within-category scatter sum (x-mu)(x-mu)^T
+      const mu = c.s.map(v => v / c.n), S = new Float64Array(d * d);
+      for (let i = 0; i < d; i++) for (let j = 0; j < d; j++) S[i * d + j] = c.ss[i * d + j] - c.n * mu[i] * mu[j];
+      return S;
+    }
+    function teach(label, feats) {
+      let c = cats.get(label);
+      if (c) { const S = scatterOf(c); for (let k = 0; k < S.length; k++) poolSS[k] -= S[k]; poolN -= c.n - 1; }
+      else { c = { n: 0, s: new Float64Array(d), ss: new Float64Array(d * d) }; cats.set(label, c); }
+      for (const f of feats) {
+        const y = tr(f); c.n++;
+        for (let i = 0; i < d; i++) { c.s[i] += y[i]; const yi = y[i], r = i * d; for (let j = 0; j < d; j++) c.ss[r + j] += yi * y[j]; }
+      }
+      const S = scatterOf(c); for (let k = 0; k < S.length; k++) poolSS[k] += S[k]; poolN += c.n - 1; dirty = true;
+    }
+    function forget(label) {
+      const c = cats.get(label); if (!c) return false;
+      const S = scatterOf(c); for (let k = 0; k < S.length; k++) poolSS[k] -= S[k]; poolN -= c.n - 1;
+      cats.delete(label); dirty = true; return true;
+    }
+    function chol(A) {                       // in place lower factor; adds jitter if needed
+      for (let tries = 0; tries < 6; tries++) {
+        const L = Float64Array.from(A); let ok = true;
+        if (tries) for (let i = 0; i < d; i++) L[i * d + i] += 1e-6 * Math.pow(10, tries);
+        for (let j = 0; j < d && ok; j++) {
+          let s = L[j * d + j]; for (let k = 0; k < j; k++) s -= L[j * d + k] * L[j * d + k];
+          if (s <= 0) { ok = false; break; } const v = Math.sqrt(s); L[j * d + j] = v;
+          for (let i = j + 1; i < d; i++) { let t = L[i * d + j]; for (let k = 0; k < j; k++) t -= L[i * d + k] * L[j * d + k]; L[i * d + j] = t / v; }
+        }
+        if (ok) { for (let i = 0; i < d; i++) for (let j = i + 1; j < d; j++) L[i * d + j] = 0; return L; }
+      }
+      throw new Error("covariance not positive definite");
+    }
+    function refactor() {
+      const pooled = new Float64Array(d * d), pn = Math.max(poolN, 1);
+      for (let k = 0; k < pooled.length; k++) pooled[k] = poolSS[k] / pn;
+      fac = [];
+      for (const [label, c] of cats) {
+        const mu = c.s.map(v => v / c.n), S = scatterOf(c), nc = Math.max(c.n - 1, 1);
+        const a = Math.max(ALPHA, N0 / (N0 + c.n));        // few drawings -> lean on the pooled shape
+        const C = new Float64Array(d * d);
+        for (let k = 0; k < C.length; k++) C[k] = (1 - a) * S[k] / nc + a * pooled[k];
+        for (let i = 0; i < d; i++) C[i * d + i] += 1e-5;
+        const L = chol(C); let ld = 0; for (let i = 0; i < d; i++) ld += Math.log(L[i * d + i]);
+        fac.push({ label, mu, L, ld });
+      }
+      dirty = false;
+    }
+    function logLik(f) {
+      if (dirty) refactor();
+      const y = tr(f), out = [], z = new Float64Array(d);
+      for (const { label, mu, L, ld } of fac) {
+        let q = 0;
+        for (let i = 0; i < d; i++) { let t = y[i] - mu[i]; for (let k = 0; k < i; k++) t -= L[i * d + k] * z[k]; z[i] = t / L[i * d + i]; q += z[i] * z[i]; }
+        out.push([label, -0.5 * q - ld]);
+      }
+      return out;
+    }
+    function logProbs(f) {
+      const ll = logLik(f); let m = -Infinity; for (const [, v] of ll) if (v > m) m = v;
+      let z = 0; for (const [, v] of ll) z += Math.exp(v - m); const lz = m + Math.log(z);
+      return new Map(ll.map(([l, v]) => [l, v - lz]));
+    }
+    return { teach, forget, logLik, logProbs, size: () => cats.size,
+             storedNumbers: () => cats.size * (d + d * (d + 1) / 2 + 1) + d * (d + 1) / 2 };
+  }
+
   // ---------- the engine ----------
   async function load(data, opt = {}) {
     const Dm = opt.D || 1024, MODE = opt.mode || "ridge", LAMBDA = opt.lambda || (MODE === "lda" ? 1 : (K => 300 / Math.sqrt(K))), REF_N = opt.refN || 150, TEMP = opt.temp || 18;
     const mean = f32(B64(data.mean)), std = f32(B64(data.std)), dim = data.dim || 128;
+    let HEAD = opt.head || "gauss"; const GTEMP = opt.gaussTemp || 0.3, GW = opt.gaussWeight == null ? 0.5 : opt.gaussWeight, EW = opt.expertWeight == null ? 2 : opt.expertWeight;
+    let gh = GaussHead({ dim, mean, std }); const experts = new Map(); // lesson name -> {net, labels}
     const baseFeatures = data.base.ops ? makeGraphBase(data.base, mean, std) : makeBase(data.base, mean, std);
     const nc = data.cats.length;
     const teachF = f16(B64(data.teachF)), quizF = f16(B64(data.quizF));
@@ -302,19 +383,36 @@
         for (const f of it.feats) { plainX.push(f); plainY.push(c.pi); }
         if (o.yield) await new Promise(r => setTimeout(r, 0));
       }
+      for (const it of items) gh.teach(it.label, it.feats);
+      { // this lesson's expert: a small network that tells the lesson's categories apart, trained once, then frozen
+        const labs = lesson.labels, X = [], Y = [];
+        items.forEach((it, j) => { for (const f of it.feats) { X.push(f); Y.push(j); } });
+        if (labs.length > 1) { const net = PlainNet(dim, 128, labs.length, 101 + updates); net.grow(labs.length); net.train(X, Y, o.expertSteps || 200); experts.set(lessonName, { net, labels: labs.slice() }); }
+        else experts.set(lessonName, { net: null, labels: labs.slice() });
+      }
       const t1 = now(); solve(); const t2 = now();
       plain.grow(plainSlots); plain.train(plainX, plainY, o.plainSteps || 150);
       updates++; lessons.push(lesson); lesson.ms = { memory: t1 - t0, solve: t2 - t1, plain: now() - t2 };
       emit({ type: "teach", lesson }); return lesson;
     }
-    function predict(f, top = 5) {
+    function gaussScores(f) { // 0.5 * log p(category | Gaussians) + 2 * log p(category | its lesson's expert)
+      const lp = gh.logProbs(f), s = new Float64Array(classes.length), cache = new Map();
+      classes.forEach((c, k) => {
+        let pe = 0; const ex = experts.get(c.lesson);
+        if (ex && ex.net) { let pr = cache.get(c.lesson); if (!pr) { pr = ex.net.probs(f); cache.set(c.lesson, pr); } const j = ex.labels.indexOf(c.label); pe = Math.log(Math.max(pr[j], 1e-12)); }
+        s[k] = GW * (lp.get(c.label) ?? -1e9) + EW * pe;
+      });
+      return s;
+    }
+    function headProbs(f, head = HEAD) { return head === "gauss" ? softmax(gaussScores(f), GTEMP) : softmax(scores(f), TEMP); }
+    function predict(f, top = 5, head = HEAD) {
       if (!W) return [];
-      const p = softmax(scores(f), TEMP);
+      const p = headProbs(f, head);
       return p.map((v, k) => ({ label: classes[k].label, lesson: classes[k].lesson, p: v, k })).sort((a, b) => b.p - a.p).slice(0, top);
     }
-    function lessonScores(f) {
+    function lessonScores(f, head = HEAD) {
       if (!W) return [];
-      const p = softmax(scores(f), TEMP), m = new Map();
+      const p = headProbs(f, head), m = new Map();
       p.forEach((v, k) => m.set(classes[k].lesson, (m.get(classes[k].lesson) || 0) + v));
       return [...m].map(([lesson, p]) => ({ lesson, p })).sort((a, b) => b.p - a.p);
     }
@@ -327,7 +425,7 @@
     function forget(label, feats) {
       const ci = classes.findIndex(c => c.label === label); if (ci < 0) return false;
       const c = classes[ci]; addToMemory(feats.map(expand), c.w, -1);
-      classes.splice(ci, 1); for (const l of lessons) l.labels = l.labels.filter(x => x !== label);
+      gh.forget(label); classes.splice(ci, 1); for (const l of lessons) l.labels = l.labels.filter(x => x !== label);
       lessons = lessons.filter(l => l.labels.length); solve(); updates++; emit({ type: "forget", label }); return true;
     }
     // built-in packs
@@ -357,13 +455,13 @@
           for (const p of packs) { const j = p.labels.indexOf(label); if (j >= 0) feats = p.quizFeats[j]; }
           if (!feats) { const c = classes[ci]; if (c.quiz) feats = c.quiz; else continue; }
           for (const f of feats) {
-            row.n++; if (predict(f, 1)[0].k === ci) row.omni++;
+            row.n++; if (predict(f, 1)[0].k === ci) row.omni++; if (opt.quizBoth) { row.ridge = (row.ridge || 0) + (predict(f, 1, "ridge")[0].k === ci ? 1 : 0); }
             const pp = plain.probs(f); let b = 0; for (let k = 1; k < pp.length; k++) if (pp[k] > pp[b]) b = k; if (b === classes[ci].pi) row.plain++;
           }
         }
-        if (row.n) { res.overall.omni += row.omni; res.overall.plain += row.plain; res.overall.n += row.n; row.omni /= row.n; row.plain /= row.n; res.lessons.push(row); }
+        if (row.n) { res.overall.omni += row.omni; res.overall.plain += row.plain; res.overall.n += row.n; row.omni /= row.n; row.plain /= row.n; if (row.ridge != null) { res.overall.ridge = (res.overall.ridge || 0) + row.ridge; row.ridge /= row.n; } res.lessons.push(row); }
       }
-      if (res.overall.n) { res.overall.omni /= res.overall.n; res.overall.plain /= res.overall.n; }
+      if (res.overall.n) { res.overall.omni /= res.overall.n; res.overall.plain /= res.overall.n; if (res.overall.ridge != null) res.overall.ridge /= res.overall.n; }
       return res;
     }
     // feature extraction for a person's drawing, with gentle variations when teaching from few drawings
@@ -371,9 +469,10 @@
       const opts = variations ? JITTER : [{}];
       return opts.map(o => { const img = rasterize(strokes, o); return { img, f: baseFeatures(img) }; });
     }
-    function reset() { G.fill(0); plainSlots = 0; plain = PlainNet(dim, 128, 512, 7); classes = []; lessons = []; W = null; updates = 0; drawingsSeen = 0; emit({ type: "reset" }); }
+    function reset() { G.fill(0); gh = GaussHead({ dim, mean, std }); experts.clear(); plainSlots = 0; plain = PlainNet(dim, 128, 512, 7); classes = []; lessons = []; W = null; updates = 0; drawingsSeen = 0; emit({ type: "reset" }); }
     return {
       dim, D: Dm, lambda: LAMBDA, packs, rasterize, features: baseFeatures, drawingFeatures, expand,
+      head: () => HEAD, setHead: h => { HEAD = h; }, gaussStoredNumbers: () => gh.storedNumbers(),
       teach, teachPack, predict, lessonScores, plainPredict, quiz, forget, forgetPackLabel, reset,
       on: f => listeners.push(f),
       lessons: () => lessons.slice(), classes: () => classes.map(c => ({ label: c.label, lesson: c.lesson, n: c.n, source: c.source, images: c.images })),
