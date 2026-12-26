@@ -1,0 +1,51 @@
+{
+ "args": {
+  "T": 2,
+  "k": 20,
+  "upper": "c4",
+  "beta": 1.0,
+  "steps": 60,
+  "lr": 0.001,
+  "D": 2048,
+  "lam": 100.0,
+  "lamA": 1000.0,
+  "every": 1,
+  "Afit": "lesson",
+  "threads": 1,
+  "tag": "_debug",
+  "oracle": "2",
+  "aug": 0,
+  "Gcorr": 0,
+  "Qcorr": 0
+ },
+ "steps": [
+  {
+   "task": 1,
+   "train_s": 2.4,
+   "transport_s": 1.9,
+   "lesson_s": 10.3,
+   "resid_lesson": 0.0,
+   "resid_saved": 0.0,
+   "loss": 0.238,
+   "softmax": 0.88,
+   "frozen": 0.916,
+   "transport": 0.916
+  },
+  {
+   "task": 2,
+   "train_s": 5.3,
+   "transport_s": 8.1,
+   "lesson_s": 19.5,
+   "resid_lesson": 0.0003,
+   "resid_saved": 0.0007,
+   "loss": 0.573,
+   "softmax": 0.8093333333333333,
+   "frozen": 0.8743333333333333,
+   "transport": 0.8776666666666667,
+   "oracle": 0.8756666666666667,
+   "G_relerr": 0.0049716959369457,
+   "Q_relerr": 0.006211043524461351,
+   "Q_relerr_old": 0.008327043051001255
+  }
+ ]
+}

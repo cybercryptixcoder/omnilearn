@@ -1,0 +1,41 @@
+{
+ "tag": "lookalike_rff_s1_b0_D2048_seed0",
+ "D": 2048,
+ "steps": [
+  {
+   "task": 60,
+   "update_s": 1.1,
+   "ridge_val_1e-06": 0.4865,
+   "ridge_val_1e-05": 0.4865,
+   "ridge_val_0.0001": 0.4858,
+   "ridge_val_0.001": 0.4838,
+   "ridge": {
+    "acc": 0.48187777400016785,
+    "lesson_right": 0.5548666715621948,
+    "within_lesson": 0.7794777750968933
+   },
+   "ridge_hp": 1e-05,
+   "lda_val_1e-06": 0.4954,
+   "lda_val_1e-05": 0.4956,
+   "lda_val_0.0001": 0.4954,
+   "lda_val_0.001": 0.4952,
+   "lda_val_0.01": 0.4927,
+   "lda": {
+    "acc": 0.49041110277175903,
+    "lesson_right": 0.5634444355964661,
+    "within_lesson": 0.7649444341659546
+   },
+   "lda_hp": 1e-05
+  }
+ ],
+ "total_s": 94.0575761795044,
+ "args": {
+  "groups": "lookalike",
+  "D": 2048,
+  "kind": "rff",
+  "scale": 1.0,
+  "seed": 0,
+  "bias": 0.0,
+  "checks": "60"
+ }
+}

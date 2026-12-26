@@ -1,0 +1,143 @@
+{
+ "args": {
+  "groups": "random",
+  "D": 2048,
+  "kind": "relu",
+  "scale": 1.0,
+  "bias": 0.0,
+  "head": "lda",
+  "hp": 1e-06,
+  "checks": "10,30",
+  "power": 1.0
+ },
+ "steps": [
+  {
+   "task": 10,
+   "head_alone": {
+    "acc": 0.7221333384513855,
+    "lesson_right": 0.7491333484649658,
+    "within_lesson": 0.8939999938011169
+   },
+   "score_sd": 267.74346923828125,
+   "experts_within_lesson": 0.9156666398048401,
+   "val_best": {
+    "acc": 0.7283999919891357,
+    "tau": 0.001,
+    "beta": 4.0,
+    "blend": 0.5
+   },
+   "hybrid": {
+    "acc": 0.7253333330154419,
+    "lesson_right": 0.7480000257492065,
+    "within_lesson": 0.9182000160217285
+   },
+   "hybrid_product": {
+    "acc": 0.7228666543960571,
+    "lesson_right": 0.7501333355903625,
+    "within_lesson": 0.9156666398048401
+   },
+   "hard_route": 0.722266674041748,
+   "qda_alone": {
+    "acc": 0.7070000171661377,
+    "lesson_right": 0.7351999878883362,
+    "within_lesson": 0.9096666574478149
+   },
+   "qda_val_best": {
+    "acc": 0.7138000130653381,
+    "tau": 10.0,
+    "beta": 1.0,
+    "blend": 0.5
+   },
+   "hybrid_qda": {
+    "acc": 0.7124666571617126,
+    "lesson_right": 0.7376000285148621,
+    "within_lesson": 0.9174666404724121
+   },
+   "qda_plus_rf_val": {
+    "acc": 0.7166000008583069,
+    "tau": 0.01,
+    "w": 2.0
+   },
+   "qda_plus_rf": {
+    "acc": 0.7151333093643188,
+    "lesson_right": 0.7422666549682617,
+    "within_lesson": 0.9129999876022339
+   },
+   "all3_val_best": {
+    "acc": 0.7196000218391418,
+    "tau": 1.0,
+    "beta": 1.0,
+    "blend": 0.3
+   },
+   "all3": {
+    "acc": 0.716866672039032,
+    "lesson_right": 0.7424666881561279,
+    "within_lesson": 0.916866660118103
+   }
+  },
+  {
+   "task": 30,
+   "head_alone": {
+    "acc": 0.5736888647079468,
+    "lesson_right": 0.5875111222267151,
+    "within_lesson": 0.8697999715805054
+   },
+   "score_sd": 252.77798461914062,
+   "experts_within_lesson": 0.9157111048698425,
+   "val_best": {
+    "acc": 0.5792666673660278,
+    "tau": 0.01,
+    "beta": 1.0,
+    "blend": 0.5
+   },
+   "hybrid": {
+    "acc": 0.5755777955055237,
+    "lesson_right": 0.5871111154556274,
+    "within_lesson": 0.9152666926383972
+   },
+   "hybrid_product": {
+    "acc": 0.5699555277824402,
+    "lesson_right": 0.5810889005661011,
+    "within_lesson": 0.9157111048698425
+   },
+   "hard_route": 0.5533555746078491,
+   "qda_alone": {
+    "acc": 0.5753777623176575,
+    "lesson_right": 0.5890666842460632,
+    "within_lesson": 0.9087111353874207
+   },
+   "qda_val_best": {
+    "acc": 0.5821333527565002,
+    "tau": 10.0,
+    "beta": 2.0,
+    "blend": 0.5
+   },
+   "hybrid_qda": {
+    "acc": 0.5793333053588867,
+    "lesson_right": 0.589888870716095,
+    "within_lesson": 0.9174888730049133
+   },
+   "qda_plus_rf_val": {
+    "acc": 0.5874000191688538,
+    "tau": 0.01,
+    "w": 2.0
+   },
+   "qda_plus_rf": {
+    "acc": 0.5828889012336731,
+    "lesson_right": 0.5969111323356628,
+    "within_lesson": 0.9115555286407471
+   },
+   "all3_val_best": {
+    "acc": 0.5907333493232727,
+    "tau": 3.0,
+    "beta": 1.0,
+    "blend": 0.3
+   },
+   "all3": {
+    "acc": 0.5845999717712402,
+    "lesson_right": 0.5971333384513855,
+    "within_lesson": 0.9174888730049133
+   }
+  }
+ ]
+}

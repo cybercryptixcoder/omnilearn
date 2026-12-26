@@ -1,0 +1,66 @@
+{
+ "tag": "random_relu_s1_b0_D4096_seed0",
+ "D": 4096,
+ "steps": [
+  {
+   "task": 10,
+   "update_s": 2.98,
+   "ridge_val_1e-06": 0.7462,
+   "ridge_val_1e-05": 0.7462,
+   "ridge_val_0.0001": 0.7462,
+   "ridge_val_0.001": 0.7458,
+   "ridge": {
+    "acc": 0.7479333281517029,
+    "lesson_right": 0.7734666466712952,
+    "within_lesson": 0.9057999849319458
+   },
+   "ridge_hp": 1e-06,
+   "lda_val_1e-06": 0.7376,
+   "lda_val_1e-05": 0.7374,
+   "lda_val_0.0001": 0.737,
+   "lda_val_0.001": 0.7366,
+   "lda_val_0.01": 0.7366,
+   "lda": {
+    "acc": 0.7401999831199646,
+    "lesson_right": 0.7654666900634766,
+    "within_lesson": 0.8984666466712952
+   },
+   "lda_hp": 1e-06
+  },
+  {
+   "task": 30,
+   "update_s": 3.77,
+   "ridge_val_1e-06": 0.5998,
+   "ridge_val_1e-05": 0.5997,
+   "ridge_val_0.0001": 0.5997,
+   "ridge_val_0.001": 0.5988,
+   "ridge": {
+    "acc": 0.5940666794776917,
+    "lesson_right": 0.6066666841506958,
+    "within_lesson": 0.8916666507720947
+   },
+   "ridge_hp": 1e-06,
+   "lda_val_1e-06": 0.5963,
+   "lda_val_1e-05": 0.5961,
+   "lda_val_0.0001": 0.5961,
+   "lda_val_0.001": 0.5953,
+   "lda_val_0.01": 0.5919,
+   "lda": {
+    "acc": 0.5940444469451904,
+    "lesson_right": 0.6075778007507324,
+    "within_lesson": 0.8690222501754761
+   },
+   "lda_hp": 1e-06
+  }
+ ],
+ "total_s": 143.83725214004517,
+ "args": {
+  "groups": "random",
+  "D": 4096,
+  "kind": "relu",
+  "scale": 1.0,
+  "seed": 0,
+  "bias": 0.0,
+  "checks": "10,30"
+ }
+}

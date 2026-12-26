@@ -1,0 +1,45 @@
+{
+ "kind": "lookalike",
+ "lesson": 30,
+ "exact": 60.2,
+ "saved20": {
+  "acc": 43.97,
+  "numbers_per_cat": 2560,
+  "s": 1.2
+ },
+ "saved65": {
+  "acc": 55.37,
+  "numbers_per_cat": 8320,
+  "s": 1.5
+ },
+ "gauss_raw": {
+  "acc": 55.82,
+  "numbers_per_cat": 8384,
+  "s": 4.0
+ },
+ "gauss_sqrt": {
+  "acc": 36.75,
+  "numbers_per_cat": 8384,
+  "s": 2.8
+ },
+ "gauss_p035": {
+  "acc": 51.1,
+  "numbers_per_cat": 8384,
+  "s": 4.0
+ },
+ "spiked8_sqrt": {
+  "acc": 55.12,
+  "numbers_per_cat": 1160,
+  "s": 4.1
+ },
+ "spiked16_sqrt": {
+  "acc": 55.39,
+  "numbers_per_cat": 2192,
+  "s": 4.1
+ },
+ "saved20_jit_sqrt": {
+  "acc": 48.52,
+  "numbers_per_cat": 2560,
+  "s": 3.9
+ }
+}

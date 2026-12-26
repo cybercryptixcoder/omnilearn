@@ -1,0 +1,173 @@
+{
+ "args": {
+  "groups": "lookalike",
+  "D": 2048,
+  "kind": "relu",
+  "scale": 1.0,
+  "bias": 0.0,
+  "head": "lda",
+  "hp": 1e-06,
+  "checks": "10,30,60"
+ },
+ "steps": [
+  {
+   "task": 10,
+   "head_alone": {
+    "acc": 0.7178666591644287,
+    "lesson_right": 0.8416666388511658,
+    "within_lesson": 0.8100666403770447
+   },
+   "score_sd": 321.1813049316406,
+   "experts_within_lesson": 0.8292666673660278,
+   "val_best": {
+    "acc": 0.730400025844574,
+    "tau": 0.003,
+    "beta": 1.0,
+    "blend": 0.5
+   },
+   "hybrid": {
+    "acc": 0.7251999974250793,
+    "lesson_right": 0.8432666659355164,
+    "within_lesson": 0.8280666470527649
+   },
+   "hybrid_product": {
+    "acc": 0.7263333201408386,
+    "lesson_right": 0.8432000279426575,
+    "within_lesson": 0.8292666673660278
+   },
+   "hard_route": 0.7192666530609131,
+   "qda_alone": {
+    "acc": 0.7084000110626221,
+    "lesson_right": 0.8360666632652283,
+    "within_lesson": 0.814466655254364
+   },
+   "qda_val_best": {
+    "acc": 0.7229999899864197,
+    "tau": 3.0,
+    "beta": 2.0,
+    "blend": 0.3
+   },
+   "hybrid_qda": {
+    "acc": 0.722266674041748,
+    "lesson_right": 0.8363999724388123,
+    "within_lesson": 0.8306000232696533
+   },
+   "qda_plus_rf_val": {
+    "acc": 0.7120000123977661,
+    "tau": 0.01,
+    "w": 2.0
+   },
+   "qda_plus_rf": {
+    "acc": 0.7149999737739563,
+    "lesson_right": 0.8396666646003723,
+    "within_lesson": 0.8196666836738586
+   }
+  },
+  {
+   "task": 30,
+   "head_alone": {
+    "acc": 0.6047999858856201,
+    "lesson_right": 0.6918888688087463,
+    "within_lesson": 0.7993333339691162
+   },
+   "score_sd": 261.2334899902344,
+   "experts_within_lesson": 0.8406444191932678,
+   "val_best": {
+    "acc": 0.6230000257492065,
+    "tau": 0.003,
+    "beta": 2.0,
+    "blend": 0.0
+   },
+   "hybrid": {
+    "acc": 0.616955578327179,
+    "lesson_right": 0.6887333393096924,
+    "within_lesson": 0.8406444191932678
+   },
+   "hybrid_product": {
+    "acc": 0.6165111064910889,
+    "lesson_right": 0.6921777725219727,
+    "within_lesson": 0.8406444191932678
+   },
+   "hard_route": 0.6121333241462708,
+   "qda_alone": {
+    "acc": 0.608822226524353,
+    "lesson_right": 0.6962888836860657,
+    "within_lesson": 0.8266000151634216
+   },
+   "qda_val_best": {
+    "acc": 0.6232666373252869,
+    "tau": 3.0,
+    "beta": 2.0,
+    "blend": 0.0
+   },
+   "hybrid_qda": {
+    "acc": 0.6205333471298218,
+    "lesson_right": 0.6945111155509949,
+    "within_lesson": 0.8406444191932678
+   },
+   "qda_plus_rf_val": {
+    "acc": 0.6166666746139526,
+    "tau": 0.01,
+    "w": 2.0
+   },
+   "qda_plus_rf": {
+    "acc": 0.6180444359779358,
+    "lesson_right": 0.7039333581924438,
+    "within_lesson": 0.830644428730011
+   }
+  },
+  {
+   "task": 60,
+   "head_alone": {
+    "acc": 0.4933333396911621,
+    "lesson_right": 0.5662888884544373,
+    "within_lesson": 0.7697888612747192
+   },
+   "score_sd": 254.8514862060547,
+   "experts_within_lesson": 0.8245111107826233,
+   "val_best": {
+    "acc": 0.5113333463668823,
+    "tau": 0.003,
+    "beta": 2.0,
+    "blend": 0.0
+   },
+   "hybrid": {
+    "acc": 0.5059999823570251,
+    "lesson_right": 0.5656999945640564,
+    "within_lesson": 0.8245111107826233
+   },
+   "hybrid_product": {
+    "acc": 0.5043444633483887,
+    "lesson_right": 0.5675444602966309,
+    "within_lesson": 0.8245111107826233
+   },
+   "hard_route": 0.5001000165939331,
+   "qda_alone": {
+    "acc": 0.506600022315979,
+    "lesson_right": 0.5770444273948669,
+    "within_lesson": 0.8092111349105835
+   },
+   "qda_val_best": {
+    "acc": 0.5222333073616028,
+    "tau": 3.0,
+    "beta": 2.0,
+    "blend": 0.0
+   },
+   "hybrid_qda": {
+    "acc": 0.515999972820282,
+    "lesson_right": 0.5759778022766113,
+    "within_lesson": 0.8245111107826233
+   },
+   "qda_plus_rf_val": {
+    "acc": 0.5181333422660828,
+    "tau": 0.01,
+    "w": 2.0
+   },
+   "qda_plus_rf": {
+    "acc": 0.5134000182151794,
+    "lesson_right": 0.5836889147758484,
+    "within_lesson": 0.8124222159385681
+   }
+  }
+ ]
+}

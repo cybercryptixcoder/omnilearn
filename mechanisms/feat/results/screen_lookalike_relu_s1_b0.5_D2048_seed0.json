@@ -1,0 +1,88 @@
+{
+ "tag": "lookalike_relu_s1_b0.5_D2048_seed0",
+ "D": 2048,
+ "steps": [
+  {
+   "task": 10,
+   "update_s": 0.78,
+   "ridge_val_1e-05": 0.7208,
+   "ridge_val_0.0001": 0.7208,
+   "ridge_val_0.001": 0.7198,
+   "ridge_val_0.01": 0.714,
+   "ridge": {
+    "acc": 0.7188666462898254,
+    "lesson_right": 0.8399333357810974,
+    "within_lesson": 0.8135333061218262
+   },
+   "ridge_hp": 1e-05,
+   "lda_val_0.0001": 0.7244,
+   "lda_val_0.001": 0.7236,
+   "lda_val_0.01": 0.7204,
+   "lda_val_0.1": 0.7022,
+   "lda": {
+    "acc": 0.7128000259399414,
+    "lesson_right": 0.8378000259399414,
+    "within_lesson": 0.8077333569526672
+   },
+   "lda_hp": 0.0001
+  },
+  {
+   "task": 30,
+   "update_s": 0.83,
+   "ridge_val_1e-05": 0.6021,
+   "ridge_val_0.0001": 0.602,
+   "ridge_val_0.001": 0.6007,
+   "ridge_val_0.01": 0.5923,
+   "ridge": {
+    "acc": 0.6018221974372864,
+    "lesson_right": 0.6881333589553833,
+    "within_lesson": 0.8053555488586426
+   },
+   "ridge_hp": 1e-05,
+   "lda_val_0.0001": 0.6078,
+   "lda_val_0.001": 0.6078,
+   "lda_val_0.01": 0.604,
+   "lda_val_0.1": 0.5903,
+   "lda": {
+    "acc": 0.602066695690155,
+    "lesson_right": 0.6897333264350891,
+    "within_lesson": 0.7957333326339722
+   },
+   "lda_hp": 0.0001
+  },
+  {
+   "task": 60,
+   "update_s": 0.78,
+   "ridge_val_1e-05": 0.4825,
+   "ridge_val_0.0001": 0.4823,
+   "ridge_val_0.001": 0.4805,
+   "ridge_val_0.01": 0.4719,
+   "ridge": {
+    "acc": 0.4782666563987732,
+    "lesson_right": 0.5508111119270325,
+    "within_lesson": 0.778177797794342
+   },
+   "ridge_hp": 1e-05,
+   "lda_val_0.0001": 0.4985,
+   "lda_val_0.001": 0.4981,
+   "lda_val_0.01": 0.4952,
+   "lda_val_0.1": 0.48,
+   "lda": {
+    "acc": 0.49068889021873474,
+    "lesson_right": 0.5641777515411377,
+    "within_lesson": 0.7670000195503235
+   },
+   "lda_hp": 0.0001
+  }
+ ],
+ "total_s": 88.07339787483215,
+ "args": {
+  "groups": "lookalike",
+  "D": 2048,
+  "kind": "relu",
+  "scale": 1.0,
+  "seed": 0,
+  "bias": 0.5,
+  "checks": "10,30,60"
+ }
+}

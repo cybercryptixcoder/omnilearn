@@ -1,0 +1,40 @@
+{
+ "tag": "lookalike_relu_s0.5_b0.5_D2048_seed0",
+ "D": 2048,
+ "steps": [
+  {
+   "task": 60,
+   "update_s": 1.04,
+   "ridge_val_1e-05": 0.4825,
+   "ridge_val_0.0001": 0.4821,
+   "ridge_val_0.001": 0.4804,
+   "ridge_val_0.01": 0.471,
+   "ridge": {
+    "acc": 0.4782777726650238,
+    "lesson_right": 0.5508000254631042,
+    "within_lesson": 0.7782222032546997
+   },
+   "ridge_hp": 1e-05,
+   "lda_val_0.0001": 0.4985,
+   "lda_val_0.001": 0.4981,
+   "lda_val_0.01": 0.4948,
+   "lda_val_0.1": 0.4767,
+   "lda": {
+    "acc": 0.49068889021873474,
+    "lesson_right": 0.5641666650772095,
+    "within_lesson": 0.7670000195503235
+   },
+   "lda_hp": 0.0001
+  }
+ ],
+ "total_s": 68.90080571174622,
+ "args": {
+  "groups": "lookalike",
+  "D": 2048,
+  "kind": "relu",
+  "scale": 0.5,
+  "seed": 0,
+  "bias": 0.5,
+  "checks": "60"
+ }
+}

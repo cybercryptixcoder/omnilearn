@@ -1,0 +1,63 @@
+{
+ "args": {
+  "groups": "lookalike",
+  "seed": 0,
+  "gen": "spiked8_sqrt",
+  "M": 2048,
+  "ns": 300,
+  "lam": 30.0,
+  "at": "10,30",
+  "qda_pow": 0.5,
+  "qda_alpha": 0.45,
+  "tag": "",
+  "val": false
+ },
+ "steps": [
+  {
+   "lesson": 10,
+   "gen_numbers_per_cat": 1160,
+   "exact": 72.14,
+   "exact_lesson_right": 84.36,
+   "gen_rp": 67.07,
+   "gen_rp_lesson_right": 81.06,
+   "grown": 68.22,
+   "grown_lesson_right": 81.63,
+   "qda": 72.33,
+   "qda_lesson_right": 84.71,
+   "exact+grown": 70.84,
+   "exact+qda": 73.67,
+   "grown+qda": 71.22,
+   "exact+grown+qda": 72.11,
+   "temps": {
+    "exact": 16,
+    "gen_rp": 16,
+    "grown": 16,
+    "qda": 0.25
+   },
+   "seconds": 4.0
+  },
+  {
+   "lesson": 30,
+   "gen_numbers_per_cat": 1160,
+   "exact": 60.2,
+   "exact_lesson_right": 68.87,
+   "gen_rp": 54.79,
+   "gen_rp_lesson_right": 64.43,
+   "grown": 57.04,
+   "grown_lesson_right": 65.99,
+   "qda": 63.73,
+   "qda_lesson_right": 72.0,
+   "exact+grown": 59.63,
+   "exact+qda": 63.12,
+   "grown+qda": 61.68,
+   "exact+grown+qda": 61.8,
+   "temps": {
+    "exact": 32,
+    "gen_rp": 32,
+    "grown": 16,
+    "qda": 0.25
+   },
+   "seconds": 29.8
+  }
+ ]
+}

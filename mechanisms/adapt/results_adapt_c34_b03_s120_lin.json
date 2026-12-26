@@ -1,0 +1,158 @@
+{
+ "args": {
+  "T": 30,
+  "k": 20,
+  "upper": "c34",
+  "beta": 0.3,
+  "steps": 120,
+  "lr": 0.001,
+  "D": 2048,
+  "lam": 100.0,
+  "lamA": 1000.0,
+  "every": 5,
+  "Afit": "lesson",
+  "threads": 1,
+  "tag": "_c34_b03_s120_lin",
+  "oracle": "30",
+  "aug": 0,
+  "Gcorr": 0,
+  "Qcorr": 0
+ },
+ "steps": [
+  {
+   "task": 1,
+   "train_s": 9.6,
+   "transport_s": 2.3,
+   "lesson_s": 18.8,
+   "resid_lesson": 0.0,
+   "resid_saved": 0.0,
+   "loss": 0.362,
+   "softmax": 0.8893333333333333,
+   "frozen": 0.916,
+   "transport": 0.912
+  },
+  {
+   "task": 2,
+   "train_s": 17.6,
+   "transport_s": 10.9,
+   "lesson_s": 34.2,
+   "resid_lesson": 0.0008,
+   "resid_saved": 0.0023,
+   "loss": 0.294
+  },
+  {
+   "task": 3,
+   "train_s": 24.3,
+   "transport_s": 16.5,
+   "lesson_s": 48.5,
+   "resid_lesson": 0.0009,
+   "resid_saved": 0.0019,
+   "loss": 0.639
+  },
+  {
+   "task": 4,
+   "train_s": 32.5,
+   "transport_s": 17.2,
+   "lesson_s": 60.3,
+   "resid_lesson": 0.0003,
+   "resid_saved": 0.0019,
+   "loss": 0.568
+  },
+  {
+   "task": 5,
+   "train_s": 32.7,
+   "transport_s": 15.3,
+   "lesson_s": 58.4,
+   "resid_lesson": 0.0005,
+   "resid_saved": 0.0015,
+   "loss": 0.506,
+   "softmax": 0.6608,
+   "frozen": 0.7456,
+   "transport": 0.7609333333333334
+  },
+  {
+   "task": 6,
+   "train_s": 28.7,
+   "transport_s": 16.8,
+   "lesson_s": 56.2,
+   "resid_lesson": 0.0005,
+   "resid_saved": 0.0012,
+   "loss": 0.634
+  },
+  {
+   "task": 7,
+   "train_s": 25.6,
+   "transport_s": 17.3,
+   "lesson_s": 52.0,
+   "resid_lesson": 0.0004,
+   "resid_saved": 0.0012,
+   "loss": 0.669
+  },
+  {
+   "task": 8,
+   "train_s": 25.2,
+   "transport_s": 16.2,
+   "lesson_s": 49.5,
+   "resid_lesson": 0.0004,
+   "resid_saved": 0.0013,
+   "loss": 0.494
+  },
+  {
+   "task": 9,
+   "train_s": 27.8,
+   "transport_s": 19.1,
+   "lesson_s": 56.1,
+   "resid_lesson": 0.0004,
+   "resid_saved": 0.0009,
+   "loss": 0.584
+  },
+  {
+   "task": 10,
+   "train_s": 23.5,
+   "transport_s": 17.7,
+   "lesson_s": 50.7,
+   "resid_lesson": 0.0003,
+   "resid_saved": 0.0007,
+   "loss": 0.464,
+   "softmax": 0.6163333333333333,
+   "frozen": 0.7186,
+   "transport": 0.7189333333333333
+  },
+  {
+   "task": 11,
+   "train_s": 30.4,
+   "transport_s": 14.0,
+   "lesson_s": 52.1,
+   "resid_lesson": 0.0003,
+   "resid_saved": 0.0009,
+   "loss": 0.706
+  },
+  {
+   "task": 12,
+   "train_s": 28.2,
+   "transport_s": 12.7,
+   "lesson_s": 50.0,
+   "resid_lesson": 0.0002,
+   "resid_saved": 0.0006,
+   "loss": 0.449
+  },
+  {
+   "task": 13,
+   "train_s": 19.7,
+   "transport_s": 10.2,
+   "lesson_s": 36.9,
+   "resid_lesson": 0.0004,
+   "resid_saved": 0.0009,
+   "loss": 0.614
+  },
+  {
+   "task": 14,
+   "train_s": 21.2,
+   "transport_s": 14.5,
+   "lesson_s": 41.8,
+   "resid_lesson": 0.0003,
+   "resid_saved": 0.0006,
+   "loss": 0.356
+  }
+ ]
+}

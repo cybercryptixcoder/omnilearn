@@ -1,0 +1,91 @@
+{
+ "tag": "lookalike_relu_s1_b0_D4096_seed0",
+ "D": 4096,
+ "steps": [
+  {
+   "task": 10,
+   "update_s": 4.43,
+   "ridge_val_1e-06": 0.7384,
+   "ridge_val_1e-05": 0.7384,
+   "ridge_val_0.0001": 0.7388,
+   "ridge_val_0.001": 0.739,
+   "ridge": {
+    "acc": 0.7397333383560181,
+    "lesson_right": 0.8524666428565979,
+    "within_lesson": 0.8244666457176208
+   },
+   "ridge_hp": 0.001,
+   "lda_val_1e-06": 0.737,
+   "lda_val_1e-05": 0.737,
+   "lda_val_0.0001": 0.7368,
+   "lda_val_0.001": 0.7368,
+   "lda_val_0.01": 0.734,
+   "lda": {
+    "acc": 0.7353333234786987,
+    "lesson_right": 0.8534666895866394,
+    "within_lesson": 0.8204666376113892
+   },
+   "lda_hp": 1e-06
+  },
+  {
+   "task": 30,
+   "update_s": 4.32,
+   "ridge_val_1e-06": 0.6299,
+   "ridge_val_1e-05": 0.6299,
+   "ridge_val_0.0001": 0.63,
+   "ridge_val_0.001": 0.629,
+   "ridge": {
+    "acc": 0.6290888786315918,
+    "lesson_right": 0.7106000185012817,
+    "within_lesson": 0.8191778063774109
+   },
+   "ridge_hp": 0.0001,
+   "lda_val_1e-06": 0.6295,
+   "lda_val_1e-05": 0.6298,
+   "lda_val_0.0001": 0.6298,
+   "lda_val_0.001": 0.6295,
+   "lda_val_0.01": 0.6254,
+   "lda": {
+    "acc": 0.6254888772964478,
+    "lesson_right": 0.7085999846458435,
+    "within_lesson": 0.8077333569526672
+   },
+   "lda_hp": 1e-05
+  },
+  {
+   "task": 60,
+   "update_s": 4.44,
+   "ridge_val_1e-06": 0.5118,
+   "ridge_val_1e-05": 0.5118,
+   "ridge_val_0.0001": 0.5118,
+   "ridge_val_0.001": 0.5107,
+   "ridge": {
+    "acc": 0.5077111124992371,
+    "lesson_right": 0.5772222280502319,
+    "within_lesson": 0.791355550289154
+   },
+   "ridge_hp": 1e-06,
+   "lda_val_1e-06": 0.5172,
+   "lda_val_1e-05": 0.5169,
+   "lda_val_0.0001": 0.5169,
+   "lda_val_0.001": 0.5168,
+   "lda_val_0.01": 0.515,
+   "lda": {
+    "acc": 0.5127666592597961,
+    "lesson_right": 0.5832889080047607,
+    "within_lesson": 0.7760444283485413
+   },
+   "lda_hp": 1e-06
+  }
+ ],
+ "total_s": 386.9377522468567,
+ "args": {
+  "groups": "lookalike",
+  "D": 4096,
+  "kind": "relu",
+  "scale": 1.0,
+  "seed": 0,
+  "bias": 0.0,
+  "checks": "10,30,60"
+ }
+}

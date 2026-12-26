@@ -1,0 +1,312 @@
+{
+ "args": {
+  "T": 30,
+  "k": 20,
+  "upper": "all",
+  "beta": 0.0,
+  "steps": 60,
+  "lr": 0.001,
+  "D": 2048,
+  "lam": 100.0,
+  "lamA": 1000.0,
+  "every": 10,
+  "Afit": "lesson",
+  "threads": 1,
+  "tag": "_replay_all_b0_s60",
+  "oracle": "30",
+  "aug": 0,
+  "Gcorr": 0,
+  "Qcorr": 0
+ },
+ "steps": [
+  {
+   "task": 1,
+   "train_s": 18.8,
+   "transport_s": 8.8,
+   "lesson_s": 37.0,
+   "resid_lesson": 0.0,
+   "resid_saved": 0.0,
+   "loss": 0.22,
+   "softmax": 0.8826666666666667,
+   "frozen": 0.916,
+   "transport": 0.9066666666666666
+  },
+  {
+   "task": 2,
+   "train_s": 23.0,
+   "transport_s": 27.5,
+   "lesson_s": 59.1,
+   "resid_lesson": 0.0067,
+   "resid_saved": 0.0195,
+   "loss": 0.404
+  },
+  {
+   "task": 3,
+   "train_s": 19.0,
+   "transport_s": 20.0,
+   "lesson_s": 46.3,
+   "resid_lesson": 0.0049,
+   "resid_saved": 0.0159,
+   "loss": 0.779
+  },
+  {
+   "task": 4,
+   "train_s": 14.4,
+   "transport_s": 17.8,
+   "lesson_s": 37.9,
+   "resid_lesson": 0.0068,
+   "resid_saved": 0.035,
+   "loss": 0.699
+  },
+  {
+   "task": 5,
+   "train_s": 19.3,
+   "transport_s": 20.0,
+   "lesson_s": 45.8,
+   "resid_lesson": 0.0114,
+   "resid_saved": 0.0497,
+   "loss": 0.669,
+   "softmax": 0.6256,
+   "frozen": 0.7456,
+   "transport": 0.5425333333333333
+  },
+  {
+   "task": 6,
+   "train_s": 14.0,
+   "transport_s": 20.2,
+   "lesson_s": 38.9,
+   "resid_lesson": 0.0071,
+   "resid_saved": 0.0239,
+   "loss": 0.64
+  },
+  {
+   "task": 7,
+   "train_s": 13.8,
+   "transport_s": 20.3,
+   "lesson_s": 40.3,
+   "resid_lesson": 0.0058,
+   "resid_saved": 0.0253,
+   "loss": 0.782
+  },
+  {
+   "task": 8,
+   "train_s": 13.7,
+   "transport_s": 14.8,
+   "lesson_s": 33.8,
+   "resid_lesson": 0.0072,
+   "resid_saved": 0.022,
+   "loss": 0.825
+  },
+  {
+   "task": 9,
+   "train_s": 13.2,
+   "transport_s": 18.1,
+   "lesson_s": 36.3,
+   "resid_lesson": 0.0078,
+   "resid_saved": 0.0272,
+   "loss": 0.608
+  },
+  {
+   "task": 10,
+   "train_s": 14.5,
+   "transport_s": 21.5,
+   "lesson_s": 42.4,
+   "resid_lesson": 0.0066,
+   "resid_saved": 0.021,
+   "loss": 0.427,
+   "softmax": 0.5986,
+   "frozen": 0.7186,
+   "transport": 0.4022
+  },
+  {
+   "task": 11,
+   "train_s": 13.2,
+   "transport_s": 21.3,
+   "lesson_s": 38.8,
+   "resid_lesson": 0.0071,
+   "resid_saved": 0.0216,
+   "loss": 0.858
+  },
+  {
+   "task": 12,
+   "train_s": 14.6,
+   "transport_s": 19.5,
+   "lesson_s": 38.5,
+   "resid_lesson": 0.0065,
+   "resid_saved": 0.0185,
+   "loss": 0.636
+  },
+  {
+   "task": 13,
+   "train_s": 18.0,
+   "transport_s": 20.4,
+   "lesson_s": 44.0,
+   "resid_lesson": 0.0087,
+   "resid_saved": 0.0244,
+   "loss": 0.634
+  },
+  {
+   "task": 14,
+   "train_s": 15.8,
+   "transport_s": 20.3,
+   "lesson_s": 41.8,
+   "resid_lesson": 0.0067,
+   "resid_saved": 0.0192,
+   "loss": 0.491
+  },
+  {
+   "task": 15,
+   "train_s": 14.8,
+   "transport_s": 19.5,
+   "lesson_s": 38.6,
+   "resid_lesson": 0.0097,
+   "resid_saved": 0.025,
+   "loss": 0.706
+  },
+  {
+   "task": 16,
+   "train_s": 13.9,
+   "transport_s": 16.8,
+   "lesson_s": 35.1,
+   "resid_lesson": 0.0126,
+   "resid_saved": 0.0244,
+   "loss": 0.881
+  },
+  {
+   "task": 17,
+   "train_s": 14.7,
+   "transport_s": 18.7,
+   "lesson_s": 38.4,
+   "resid_lesson": 0.0103,
+   "resid_saved": 0.0276,
+   "loss": 0.873
+  },
+  {
+   "task": 18,
+   "train_s": 17.2,
+   "transport_s": 19.6,
+   "lesson_s": 42.6,
+   "resid_lesson": 0.0081,
+   "resid_saved": 0.034,
+   "loss": 0.541
+  },
+  {
+   "task": 19,
+   "train_s": 15.0,
+   "transport_s": 21.3,
+   "lesson_s": 41.7,
+   "resid_lesson": 0.0091,
+   "resid_saved": 0.0237,
+   "loss": 0.865
+  },
+  {
+   "task": 20,
+   "train_s": 16.2,
+   "transport_s": 16.1,
+   "lesson_s": 38.4,
+   "resid_lesson": 0.01,
+   "resid_saved": 0.028,
+   "loss": 0.431,
+   "softmax": 0.5211333333333333,
+   "frozen": 0.6451,
+   "transport": 0.3126
+  },
+  {
+   "task": 21,
+   "train_s": 10.8,
+   "transport_s": 16.4,
+   "lesson_s": 30.9,
+   "resid_lesson": 0.0169,
+   "resid_saved": 0.0487,
+   "loss": 0.936
+  },
+  {
+   "task": 22,
+   "train_s": 19.3,
+   "transport_s": 30.5,
+   "lesson_s": 54.2,
+   "resid_lesson": 0.0069,
+   "resid_saved": 0.0196,
+   "loss": 0.803
+  },
+  {
+   "task": 23,
+   "train_s": 19.0,
+   "transport_s": 25.4,
+   "lesson_s": 51.3,
+   "resid_lesson": 0.0087,
+   "resid_saved": 0.0234,
+   "loss": 0.606
+  },
+  {
+   "task": 24,
+   "train_s": 14.5,
+   "transport_s": 22.6,
+   "lesson_s": 42.1,
+   "resid_lesson": 0.0112,
+   "resid_saved": 0.0304,
+   "loss": 0.851
+  },
+  {
+   "task": 25,
+   "train_s": 18.1,
+   "transport_s": 21.7,
+   "lesson_s": 45.9,
+   "resid_lesson": 0.0067,
+   "resid_saved": 0.0168,
+   "loss": 0.746
+  },
+  {
+   "task": 26,
+   "train_s": 14.9,
+   "transport_s": 19.5,
+   "lesson_s": 39.5,
+   "resid_lesson": 0.0109,
+   "resid_saved": 0.0351,
+   "loss": 0.756
+  },
+  {
+   "task": 27,
+   "train_s": 18.7,
+   "transport_s": 21.5,
+   "lesson_s": 46.9,
+   "resid_lesson": 0.0118,
+   "resid_saved": 0.0301,
+   "loss": 0.641
+  },
+  {
+   "task": 28,
+   "train_s": 18.3,
+   "transport_s": 26.0,
+   "lesson_s": 48.2,
+   "resid_lesson": 0.0132,
+   "resid_saved": 0.0312,
+   "loss": 0.66
+  },
+  {
+   "task": 29,
+   "train_s": 10.2,
+   "transport_s": 19.1,
+   "lesson_s": 33.2,
+   "resid_lesson": 0.0134,
+   "resid_saved": 0.0345,
+   "loss": 1.132
+  },
+  {
+   "task": 30,
+   "train_s": 12.0,
+   "transport_s": 22.5,
+   "lesson_s": 39.0,
+   "resid_lesson": 0.0102,
+   "resid_saved": 0.0303,
+   "loss": 0.773,
+   "softmax": 0.4660222222222222,
+   "frozen": 0.6005777777777778,
+   "transport": 0.2587111111111111,
+   "oracle": 0.6169111111111111,
+   "G_relerr": 0.11548244775850662,
+   "Q_relerr": 0.20057439724507248,
+   "Q_relerr_old": 0.2037031696071379
+  }
+ ]
+}

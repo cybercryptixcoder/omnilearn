@@ -1,0 +1,403 @@
+{
+ "adapt_c34_b03_s120_lin": {
+  "args": {
+   "T": 30,
+   "k": 20,
+   "upper": "c34",
+   "beta": 0.3,
+   "steps": 120,
+   "lr": 0.001,
+   "D": 2048,
+   "lam": 100.0,
+   "lamA": 1000.0,
+   "every": 5,
+   "Afit": "lesson",
+   "threads": 1,
+   "tag": "_c34_b03_s120_lin",
+   "oracle": "30",
+   "aug": 0,
+   "Gcorr": 0,
+   "Qcorr": 0
+  },
+  "by_lesson": {
+   "1": {
+    "lesson_s": 18.8,
+    "softmax": 88.93,
+    "frozen": 91.6,
+    "transport": 91.2
+   },
+   "5": {
+    "lesson_s": 58.4,
+    "softmax": 66.08,
+    "frozen": 74.56,
+    "transport": 76.09
+   },
+   "10": {
+    "lesson_s": 50.7,
+    "softmax": 61.63,
+    "frozen": 71.86,
+    "transport": 71.89
+   }
+  }
+ },
+ "adapt_c4_b1_s60": {
+  "args": {
+   "T": 30,
+   "k": 20,
+   "upper": "c4",
+   "beta": 1.0,
+   "steps": 60,
+   "lr": 0.001,
+   "D": 2048,
+   "lam": 100.0,
+   "lamA": 10.0,
+   "Afit": "lesson",
+   "threads": 1,
+   "tag": "_c4_b1_s60",
+   "oracle": "10,30,60",
+   "aug": 0
+  },
+  "by_lesson": {
+   "1": {
+    "lesson_s": 13.9,
+    "softmax": 88.0,
+    "frozen": 91.6,
+    "transport": 91.6
+   },
+   "5": {
+    "lesson_s": 28.7,
+    "softmax": 64.49,
+    "frozen": 74.56,
+    "transport": 8.99
+   }
+  }
+ },
+ "adapt_c4_b1_s60_lin": {
+  "args": {
+   "T": 30,
+   "k": 20,
+   "upper": "c4",
+   "beta": 1.0,
+   "steps": 60,
+   "lr": 0.001,
+   "D": 2048,
+   "lam": 100.0,
+   "lamA": 1000.0,
+   "every": 5,
+   "Afit": "lesson",
+   "threads": 1,
+   "tag": "_c4_b1_s60_lin",
+   "oracle": "30",
+   "aug": 0,
+   "Gcorr": 0,
+   "Qcorr": 0
+  },
+  "by_lesson": {
+   "1": {
+    "lesson_s": 13.9,
+    "softmax": 88.0,
+    "frozen": 91.6,
+    "transport": 91.6
+   },
+   "5": {
+    "lesson_s": 30.0,
+    "softmax": 64.49,
+    "frozen": 74.56,
+    "transport": 76.05
+   },
+   "10": {
+    "lesson_s": 25.9,
+    "softmax": 59.45,
+    "frozen": 71.86,
+    "transport": 73.21
+   },
+   "15": {
+    "lesson_s": 29.0,
+    "softmax": 52.64,
+    "frozen": 67.74,
+    "transport": 68.62
+   },
+   "20": {
+    "lesson_s": 26.2,
+    "softmax": 51.37,
+    "frozen": 64.51,
+    "transport": 65.29
+   },
+   "25": {
+    "lesson_s": 30.6,
+    "softmax": 44.22,
+    "frozen": 62.45,
+    "transport": 62.79
+   },
+   "30": {
+    "lesson_s": 28.8,
+    "softmax": 46.28,
+    "frozen": 60.06,
+    "transport": 59.62,
+    "oracle": 61.94
+   }
+  }
+ },
+ "adapt_c4_b1_s60_lin_Aboth": {
+  "args": {
+   "T": 30,
+   "k": 20,
+   "upper": "c4",
+   "beta": 1.0,
+   "steps": 60,
+   "lr": 0.001,
+   "D": 2048,
+   "lam": 100.0,
+   "lamA": 1000.0,
+   "every": 5,
+   "Afit": "both",
+   "threads": 1,
+   "tag": "_c4_b1_s60_lin_Aboth",
+   "oracle": "30",
+   "aug": 0,
+   "Gcorr": 0,
+   "Qcorr": 0
+  },
+  "by_lesson": {
+   "1": {
+    "lesson_s": 12.5,
+    "softmax": 88.0,
+    "frozen": 91.6,
+    "transport": 91.6
+   },
+   "5": {
+    "lesson_s": 23.3,
+    "softmax": 64.49,
+    "frozen": 74.56,
+    "transport": 76.28
+   },
+   "10": {
+    "lesson_s": 21.8,
+    "softmax": 59.45,
+    "frozen": 71.86,
+    "transport": 73.4
+   },
+   "15": {
+    "lesson_s": 24.7,
+    "softmax": 52.64,
+    "frozen": 67.74,
+    "transport": 69.28
+   },
+   "20": {
+    "lesson_s": 24.3,
+    "softmax": 51.37,
+    "frozen": 64.51,
+    "transport": 66.21
+   },
+   "25": {
+    "lesson_s": 17.3,
+    "softmax": 44.22,
+    "frozen": 62.45,
+    "transport": 63.97
+   },
+   "30": {
+    "lesson_s": 31.6,
+    "softmax": 46.28,
+    "frozen": 60.06,
+    "transport": 61.37,
+    "oracle": 61.94
+   }
+  }
+ },
+ "adapt_c4_b1_s60_lin_Aboth_T15": {
+  "args": {
+   "T": 15,
+   "k": 20,
+   "upper": "c4",
+   "beta": 1.0,
+   "steps": 60,
+   "lr": 0.001,
+   "D": 2048,
+   "lam": 100.0,
+   "lamA": 1000.0,
+   "every": 5,
+   "Afit": "both",
+   "threads": 1,
+   "tag": "_c4_b1_s60_lin_Aboth_T15",
+   "oracle": "15",
+   "aug": 0,
+   "Gcorr": 0,
+   "Qcorr": 0
+  },
+  "by_lesson": {
+   "1": {
+    "lesson_s": 15.6,
+    "softmax": 88.0,
+    "frozen": 91.6,
+    "transport": 91.6
+   },
+   "5": {
+    "lesson_s": 32.7,
+    "softmax": 64.49,
+    "frozen": 74.56,
+    "transport": 76.28
+   },
+   "10": {
+    "lesson_s": 30.2,
+    "softmax": 59.45,
+    "frozen": 71.86,
+    "transport": 73.4
+   },
+   "15": {
+    "lesson_s": 30.2,
+    "softmax": 52.64,
+    "frozen": 67.74,
+    "transport": 69.28,
+    "oracle": 69.62
+   }
+  }
+ },
+ "adapt_debug": {
+  "args": {
+   "T": 2,
+   "k": 20,
+   "upper": "c4",
+   "beta": 1.0,
+   "steps": 60,
+   "lr": 0.001,
+   "D": 2048,
+   "lam": 100.0,
+   "lamA": 1000.0,
+   "every": 1,
+   "Afit": "lesson",
+   "threads": 1,
+   "tag": "_debug",
+   "oracle": "2",
+   "aug": 0,
+   "Gcorr": 0,
+   "Qcorr": 0
+  },
+  "by_lesson": {
+   "1": {
+    "lesson_s": 10.3,
+    "softmax": 88.0,
+    "frozen": 91.6,
+    "transport": 91.6
+   },
+   "2": {
+    "lesson_s": 19.5,
+    "softmax": 80.93,
+    "frozen": 87.43,
+    "transport": 87.77,
+    "oracle": 87.57
+   }
+  }
+ },
+ "adapt_replay_all_b0_s60": {
+  "args": {
+   "T": 30,
+   "k": 20,
+   "upper": "all",
+   "beta": 0.0,
+   "steps": 60,
+   "lr": 0.001,
+   "D": 2048,
+   "lam": 100.0,
+   "lamA": 1000.0,
+   "every": 10,
+   "Afit": "lesson",
+   "threads": 1,
+   "tag": "_replay_all_b0_s60",
+   "oracle": "30",
+   "aug": 0,
+   "Gcorr": 0,
+   "Qcorr": 0
+  },
+  "by_lesson": {
+   "1": {
+    "lesson_s": 37.0,
+    "softmax": 88.27,
+    "frozen": 91.6,
+    "transport": 90.67
+   },
+   "5": {
+    "lesson_s": 45.8,
+    "softmax": 62.56,
+    "frozen": 74.56,
+    "transport": 54.25
+   },
+   "10": {
+    "lesson_s": 42.4,
+    "softmax": 59.86,
+    "frozen": 71.86,
+    "transport": 40.22
+   },
+   "20": {
+    "lesson_s": 38.4,
+    "softmax": 52.11,
+    "frozen": 64.51,
+    "transport": 31.26
+   },
+   "30": {
+    "lesson_s": 39.0,
+    "softmax": 46.6,
+    "frozen": 60.06,
+    "transport": 25.87,
+    "oracle": 61.69
+   }
+  }
+ },
+ "aughead_m4_tta4_T30": {
+  "args": {
+   "T": 30,
+   "m": 4,
+   "tta": 4,
+   "D": 2048,
+   "threads": 1,
+   "hflip": 0
+  },
+  "by_lesson": {
+   "1": {
+    "lesson_s": 36.3,
+    "acc": 91.33,
+    "acc_tta": 91.47
+   },
+   "5": {
+    "lesson_s": 36.3,
+    "acc": 74.27,
+    "acc_tta": 74.61
+   }
+  }
+ },
+ "ceiling_T30": {
+  "T": 30,
+  "classes": 150,
+  "epochs": 2,
+  "per_epoch": [
+   {
+    "epoch": 0,
+    "test_acc": 0.591177761554718,
+    "secs": 303.19732546806335
+   },
+   {
+    "epoch": 1,
+    "test_acc": 0.638688862323761,
+    "secs": 368.1882653236389
+   }
+  ],
+  "final_acc": 0.638688862323761
+ },
+ "ceiling_T60": {
+  "T": 60,
+  "classes": 300,
+  "epochs": 2,
+  "per_epoch": [
+   {
+    "epoch": 0,
+    "test_acc": 0.4984666705131531,
+    "secs": 632.0062713623047
+   },
+   {
+    "epoch": 1,
+    "test_acc": 0.5552555322647095,
+    "secs": 701.847630739212
+   }
+  ],
+  "final_acc": 0.5552555322647095
+ }
+}

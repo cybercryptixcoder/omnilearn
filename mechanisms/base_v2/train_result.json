@@ -1,0 +1,7 @@
+{
+ "test_acc_45cat_rows28000_29999": 0.7748333333333334,
+ "steps": 653,
+ "images_seen": 167168,
+ "train_seconds": 2361.0254588127136,
+ "params_base": 1242080
+}
