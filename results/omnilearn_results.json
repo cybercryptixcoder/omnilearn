@@ -1,5 +1,5 @@
 {
- "note": "Test rows (1200-1499) of every category taught so far; 60 lessons x 5 categories. Curves: seed 0. Lesson 30/60 points of rivals and the ceiling: eval stream's verified means (CONSISTENT_TABLE.md, 3-10 runs). Real runs, Dec 26 2026.",
+ "note": "Test rows of every category taught so far; 60 lessons x 5 categories. Curves: seed 0. Lesson 30/60 points of rivals and the ceiling: eval stream's verified means. Final learner verified over 6 runs: 63.3 +- 0.1 (look-alike), 62.9 (random) at lesson 60.",
  "proof2": {
   "lookalike": {
    "final": {
@@ -16,10 +16,10 @@
     }
    },
    "ridge": {
-    "label": "closed-form memory, newest base, no drawings kept (memory = 97 drawings per category)",
+    "label": "closed-form memory D=2048, residual base, no drawings kept (memory = 97 drawings per category)",
     "acc": {
-     "30": 64.6,
-     "60": 53.8
+     "30": 67.8,
+     "60": 57.6
     }
    },
    "old": {
@@ -75,10 +75,10 @@
     }
    },
    "replay_same_memory": {
-    "label": "network practising on 44 saved drawings per category (same memory), v1-size base",
+    "label": "network trained on 44 saved drawings per category (same memory), residual base",
     "acc": {
-     "30": 57.2,
-     "60": 48.1
+     "30": 60.2,
+     "60": 51.6
     }
    },
    "final_v1size": {
@@ -110,10 +110,10 @@
     }
    },
    "ridge": {
-    "label": "closed-form memory, newest base, no drawings kept (memory = 97 drawings per category)",
+    "label": "closed-form memory D=2048, residual base, no drawings kept (memory = 97 drawings per category)",
     "acc": {
-     "30": 64.7,
-     "60": 53.8
+     "30": 68.1,
+     "60": 57.6
     }
    },
    "old": {
@@ -169,9 +169,9 @@
     }
    },
    "replay_same_memory": {
-    "label": "network practising on 44 saved drawings per category (same memory), v1-size base",
+    "label": "network trained on 44 saved drawings per category (same memory), residual base",
     "acc": {
-     "60": 48.1
+     "60": 51.6
     }
    },
    "final_v1size": {
@@ -192,14 +192,16 @@
  "proof2_ceiling": {
   "label": "one network retrained on every drawing at once, residual base (breaks the rules: keeps all 1,200 drawings per category)",
   "acc": {
-   "60": 66.0
+   "30": 73.1,
+   "60": 64.6
   },
   "v1size": {
    "acc": {
     "30": 70.8,
     "60": 61.6
    }
-  }
+  },
+  "note": "eval stream's tuned ceiling; a harder-trained run (1024 wide, 12k steps, cosine) reached 66.0 at lesson 60"
  },
  "proof3": {
   "skills": [

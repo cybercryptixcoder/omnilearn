@@ -14,8 +14,10 @@ with its own harness (paired seeds, harness-measured memory, leak checks); its f
 
 | Method | Look-alike @30 | Look-alike @60 | Random @60 | Memory (drawings/category) |
 |---|---|---|---|---|
-| **omnilearn: per-category Gaussians + frozen lesson experts, residual base (final)** | **72.2** | **63.4** | **62.9** | **29**, no drawings kept |
-| One network retrained on every drawing at once, residual base (ceiling, breaks the rules) | – | 66.0 | 66.0 | keeps everything |
+| **omnilearn: per-category Gaussians + frozen lesson experts, residual base (final)** | **71.1 ± 4.0** | **63.3 ± 0.1** | **62.9** | **29**, no drawings kept |
+| One network retrained on every drawing at once, residual base (ceiling, breaks the rules) | 73.1 | 64.6 (eval) / 66.0 (mine) | – | keeps everything |
+| Network trained on 44 saved drawings per category (same memory), residual base | 60.2 ± 4.1 | 51.6 ± 0.2 | – | 31 |
+| Closed-form memory (D=2048 + ridge), residual base | 67.8 ± 4.5 | 57.6 | 57.6 | 97 |
 | omnilearn, v1-size base (same cost as the first base) | 68.3 ± 4.7 | 60.1 ± 0.1 | 59.7 | 29 |
 | Network trained on 44 saved drawings per category (same memory), v1-size base | 57.2 ± 5.4 | 48.1 ± 0.3 | – | 31 |
 | Old experts + router on 44 saved drawings per category, v1-size base | 60.1 | 48.8 | – | 47 |
@@ -25,14 +27,15 @@ with its own harness (paired seeds, harness-measured memory, leak checks); its f
 | First base: old system (experts + router, 20 saved/category), the starting point tonight | 50.7 ± 5.2 | 40.3 ± 0.7 | 34.1 ± 0.4 | 32 |
 | First base: retrained on everything (tuned ceiling) | 64.9 ± 2.6 | 55.8 ± 0.2 | 55.8 | 797 |
 
-Residual-base rows: seed 0, my runs, eval stream's multi-seed check pending at the time of writing. Other rows: eval
-stream's verified means (± = 95% interval over seeds).
+All rows are the eval stream's verified means over seeds and groupings (± = 95% interval over seeds), except the second
+residual-base ceiling (66.0, my own run: 1024-wide network, 12,000 steps, cosine schedule) which shows the ceiling depends
+on how hard it is trained.
 
 What it says:
 - Under the rules (data thrown away after each lesson, fixed cost per update), omnilearn is **1.5 points under retraining
-  on everything** on the v1-size base and **2.6 points under** on the residual base at lesson 60, while keeping no
+  on everything** on the v1-size base and **1.3 to 2.7 points under** on the residual base at lesson 60 (depending on how hard the ceiling is trained), while keeping no
   drawings and about 29 drawings' worth of numbers per category. A stronger base helps both, retraining slightly more.
-- At the **same memory**, keeping saved drawings instead gives 48.1%: summaries plus experts beat replay by 12 points.
+- At the **same memory**, keeping saved drawings instead gives 48.1% (v1-size base) and 51.6% (residual base): summaries plus experts beat replay by about 12 points.
 - From the starting point tonight (40.3% / 34.1%), lesson 60 accuracy rose by 23-29 points: about 14 from replacing the
   retrained router with per-category Gaussians, about 9 from the stronger base.
 - It does not beat retraining on everything. The closed-form memory exactly equals training its own head on everything,

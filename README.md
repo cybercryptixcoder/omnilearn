@@ -36,13 +36,13 @@ sum per category), which is exactly what training that head on every drawing at 
 
 | Test | omnilearn now | Old system (experts + retrained router) | Retrain everything at once (breaks the rules) |
 |---|---|---|---|
-| 60 lessons, 300 doodle categories, look-alike groups, after lesson 60 | **63.4%**, no drawings kept | 40.3% (20 saved drawings per category) | 66.0% |
-| same, random groups | **62.9%** | 34.1% | 66.0% |
-| same, but the memory spent on saved drawings instead (v1-size base) | – | 48.1% (vs omnilearn 60.1% on that base) | 61.6% on that base |
+| 60 lessons, 300 doodle categories, look-alike groups, after lesson 60 | **63.3%**, no drawings kept | 40.3% (20 saved drawings per category) | 64.6-66.0% |
+| same, random groups | **62.9%** | 34.1% | 64.6-66.0% |
+| same memory spent on saved drawings instead | – | 51.6% | – |
 | Four very different skills (digits, clothing photos, doodles, spoken digits) | **92.7%** | 84.0% | 93.2% |
 | In the browser: 18 packs, 90 categories | **78.9%** | network with 60 saved per category (same memory) 70.0%; ordinary network 7.8% | – |
 
-It does not beat retraining on everything; it gets within about 2.5 points of it without keeping a single drawing,
+It does not beat retraining on everything; it gets within 1.3 to 2.7 points of it (depending on how hard that network is trained) without keeping a single drawing,
 and it beats keeping saved drawings with the same memory by about 12 points.
 
 ## Repository
