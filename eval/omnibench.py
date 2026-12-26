@@ -49,6 +49,7 @@ EVAL = os.path.dirname(os.path.abspath(__file__))
 P, T_MAX = 5, 60
 SEEDS_ALL, KS_ALL, KINDS = [0, 1, 2, 3, 4], [0, 5, 20, 100], ["lookalike", "random"]
 BASELINES = ["plain", "ncm", "slda", "plain_saved", "saved_only", "ref_experts", "big"]
+SHOTS = 0     # set by main for the few-shot track; table() reads it
 TCRIT = {1: 12.71, 2: 4.30, 3: 3.18, 4: 2.78, 5: 2.57, 6: 2.45, 7: 2.36, 8: 2.31, 9: 2.26}
 
 # ---------------- data ----------------
@@ -86,7 +87,7 @@ def build_lessons():
 def saved_perm(seed, cat, ntr):
     """Fixed order of train rows for saving; the first k are the k saved drawings (nested across k)."""
     h = int(hashlib.md5(f"{seed}:{cat}".encode()).hexdigest()[:8], 16)
-    return torch.tensor(np.random.RandomState(h).permutation(ntr)[:100])
+    return torch.tensor(np.random.RandomState(h).permutation(ntr)[:300])
 
 # ---------------- audit ----------------
 def scan(obj, seen=None, acc=None):
@@ -119,7 +120,8 @@ def scan(obj, seen=None, acc=None):
     return acc
 
 def row_keys(X, proj):
-    return set(np.round((X.double() @ proj).numpy(), 6).tolist())
+    """Two independent random projections per row, rounded: an exact copy matches both, an unrelated row almost never."""
+    return set(map(tuple, np.round((X.double() @ proj).numpy(), 6).tolist()))
 
 def copied_rows(tensors, dim, keyset, proj):
     n = 0
@@ -127,7 +129,7 @@ def copied_rows(tensors, dim, keyset, proj):
         if t.dim() >= 2 and t.shape[-1] == dim and t.dtype in (torch.float32, torch.float64, torch.uint8, torch.float16):
             R = t.reshape(-1, dim).float().double()
             ks = np.round((R @ proj).numpy(), 6)
-            n += sum(1 for v in ks.tolist() if v in keyset)
+            n += sum(1 for v in map(tuple, ks.tolist()) if v in keyset)
     return n
 
 # ---------------- one run ----------------
@@ -156,6 +158,10 @@ def run_one(cfg):
     ev = slice(1100, 1200) if split == "val" else slice(1200, 1500); nev = ev.stop - ev.start
     Xtr = [F[c][:ntr] for c in cats]; Xev = [F[c][ev] for c in cats]; dim = Xtr[0].shape[1]
     perms = [saved_perm(seed, c, ntr) for c in cats]
+    shots = cfg.get("shots") or 0
+    if shots:   # few-shot track: each lesson brings only `shots` drawings per category (the saved ones come first)
+        assert shots <= 300 and k <= shots
+        Xtr = [x[pm[:shots]] for x, pm in zip(Xtr, perms)]; perms = [torch.arange(shots) for _ in perms]; ntr = shots
     mod = load_learner(path); sig = inspect.signature(mod.make).parameters
     if getattr(mod, "RAW", False) and fspec != "raw":
         fspec = cfg["feats"] = "raw"; F = feats("raw"); Xtr = [F[c][:ntr] for c in cats]; Xev = [F[c][ev] for c in cats]; dim = 784
@@ -163,7 +169,7 @@ def run_one(cfg):
     L = mod.make(len(cats), dim, **kw)
     takes_saved = len(inspect.signature(L.learn).parameters) >= 4
     checks = sorted({c for c in (1, 10, 30, 60) if c <= T} | {T})
-    proj = torch.randn(dim, dtype=torch.float64, generator=torch.Generator().manual_seed(123)); keys = set()
+    proj = torch.randn(dim, 2, dtype=torch.float64, generator=torch.Generator().manual_seed(123)); keys = set()
     rows, times, first_acc = [], [], None
     for t in range(T):
         lo, hi = t * P, (t + 1) * P
@@ -209,7 +215,8 @@ def run_one(cfg):
             "flags": flags, "lessons": groups}
 
 # ---------------- driver ----------------
-def key(c): return f"{c['kind']}_k{c['k']}_s{c['seed']}_T{c['T']}_{c['split']}_{os.path.basename(c['feats']).replace('.pt','')}"
+def key(c): return (f"{c['kind']}_k{c['k']}_s{c['seed']}_T{c['T']}_{c['split']}_{os.path.basename(c['feats']).replace('.pt','')}"
+                    + (f"_shots{c['shots']}" if c.get("shots") else ""))
 
 def out_dir(learner, fspec):
     name = os.path.splitext(os.path.basename(learner))[0]
@@ -243,12 +250,12 @@ def load_runs(learner, fspec, split):
             try: r = json.load(open(os.path.join(d, f))); break
             except (json.JSONDecodeError, OSError): time.sleep(2)
         if r is None: print("could not read", f); continue
-        if "error" in r or r["cfg"]["split"] != split or r["cfg"]["feats"] != fspec: continue
+        if "error" in r or r["cfg"]["split"] != split or r["cfg"]["feats"] != fspec or (r["cfg"].get("shots") or 0) != SHOTS: continue
         c = r["cfg"]; res[(c["kind"], c["k"], c["seed"], c["T"])] = r
     return res
 
 def table(learner, fspec="base_v1", split="test", out=None):
-    mine = load_runs(learner, fspec, split)
+    mine = load_runs(learner, fspec, split); indep = k_independent(learner)
     bases = {b: load_runs(os.path.join(EVAL, "baselines", b + ".py"), fspec, split) for b in BASELINES}
     lines = [f"# omnibench: {os.path.basename(learner)}  (split={split}, feats={os.path.basename(fspec)})", "",
              "Mean accuracy over seeds with 95% interval. Delta = paired difference vs that baseline on the same seeds.", "",
@@ -256,7 +263,6 @@ def table(learner, fspec="base_v1", split="test", out=None):
              "| groups | saved/cat | lesson | seeds | this learner | plain | class means | shared-covariance LDA | plain+saved | saved only | experts+router (repo) | big (ceiling) | delta vs best rule-abiding baseline |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     flags = set(); grp = {}
-    indep = k_independent(learner)
     for (kind, k, s, T), r in mine.items():
         flags |= set(r["flags"])
         for kk in (KS_ALL if indep else [k]):
@@ -303,9 +309,10 @@ def main():
     ap.add_argument("--lessons", type=int); ap.add_argument("--split", default="test", choices=["val", "test"])
     ap.add_argument("--feats", default="base_v1", help="base_v1, raw (or set RAW = True in the learner), or a .pt file"); ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--baselines", action="store_true", help="run all baselines for the chosen grid")
+    ap.add_argument("--shots", type=int, default=0, help="few-shot track: drawings per category in each lesson (<=100)")
     ap.add_argument("--skip", nargs="*", default=[], help="baselines to leave out with --baselines")
     ap.add_argument("--table", action="store_true"); ap.add_argument("--force", action="store_true")
-    a = ap.parse_args()
+    a = ap.parse_args(); global SHOTS; SHOTS = a.shots
     if a.full: ks, kinds, seeds, T = KS_ALL, KINDS, SEEDS_ALL, 60
     else: ks, kinds, seeds, T = [20], KINDS, [0, 1, 2], 30
     ks, kinds, seeds, T = a.k or ks, a.groups or kinds, a.seeds if a.seeds is not None else seeds, a.lessons or T
@@ -322,7 +329,8 @@ def main():
         for kd in kinds:
             for k in ([0] if indep else [k for k in ks if k > 0]):
                 for sd in seeds:
-                    cfgs.append(dict(learner=l, kind=kd, k=k, seed=sd, T=T, split=a.split, feats=a.feats, force=a.force))
+                    cfgs.append(dict(learner=l, kind=kd, k=min(k, a.shots) if a.shots else k, seed=sd, T=T, split=a.split,
+                                     feats=a.feats, force=a.force, shots=a.shots))
     # longest jobs first
     cfgs.sort(key=lambda c: ({0: 0, 20: 0, 5: 1, 100: 2}.get(c["k"], 3), c["seed"]))   # default budget first
     import multiprocessing as mp

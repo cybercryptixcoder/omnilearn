@@ -5,13 +5,93 @@ harness-chosen saved drawings, paired seeds, measured memory). A claim not liste
 Status: CONFIRMED (number reproduces within its interval, no leak found), PARTLY (reproduces with a caveat that
 changes how it should be described), REJECTED (does not reproduce, or depends on a leak).
 
-## Baselines (test split, 60 lessons, mean of 5 seeds with 95% interval)
+## Headline (read this first)
 
-(filling in: see results/baselines/*/TABLE_test.md)
+The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_table.py`). Same lessons, test rows,
+3+ seeds, memory measured by the harness and shown as raw-drawing equivalents per category (numbers x 4 bytes / 784).
+
+- **Fair winner so far: Gaussians + experts (mechanisms stream).** 54.4% (look-alike) / 54.0% (random) at lesson 60,
+  holding 29 drawings' worth per category. Replay at the same memory: 42.5% (network on 44 saved feature rows/cat) and
+  43.4% (the Dec 26 experts + router on 44 saved/cat). **+11 points at equal memory.** It sits 1.4 points under the
+  properly trained retrain-everything ceiling (55.8%), not above it.
+- **The old ceiling (50.4%) was under-trained.** Trained wider and longer (picked on validation rows) the network
+  retrained on everything reaches **55.8% ± 0.2** at lesson 60 (7 runs). Any claim "beats retraining on everything"
+  that used 50.4% has to be restated against 55.8% on the same features.
+- **Statistics head (D=2048): real but not a memory win.** 48.1% with 97 drawings' worth per category; replay holding
+  the same memory gets 48.4%. Its value is that it never grows and equals training on everything, not compression.
+- **Ridge router on the richer read-out: 55.3%, but at 772 drawings' worth per category** (64% of the raw lesson
+  drawings). Replay at that memory: 53.6% (2 seeds). Small fair margin (+1.7).
+- **Newest base (v1_mlp_2m): +5.7 points for the statistics head** (53.8% test, 54.1% validation,
+  vs 48.1% / 48.4% on v1), at the same size and browser cost. Clean: trained only on the 45 base categories.
 
 ## Claims
 
-(none checked yet)
+### 1. Integrator reference: random features (D=2048) + closed-form ridge head, no saved drawings: 48.1% at lesson 60. CONFIRMED
+- Rerun: `omnibench.py shared/analytic_rf.py --full`, 5 seeds x 2 groupings, test rows.
+- Lesson 60: 48.1% on every seed and both groupings (expected: the head equals ridge on all data, so order cannot matter).
+  Lesson 30: 59.2 ± 1.8 (look-alike), 58.4 ± 2.0 (random). Lesson 10: 71.8 ± 2.6 / 74.2 ± 2.4.
+- Validation rows (learn on 0-1099, score 1100-1199): 48.4% at lesson 60. No sign of tuning on test.
+- Audit: 0 training rows copied, predictions do not depend on the test batch, 1.2 s per lesson flat.
+- Caveat on memory: holds 5.7M numbers at the end (2048 x 2048 Gram matrix + per-category sums + head), the same as
+  about 148 saved drawings per category. "Keeps no drawings" is true; "uses less memory than 20 saved drawings" is not.
+  It does not grow with lessons except one column per category, which is the real advantage.
+- Known technique (random-feature ridge / analytic continual learning), as the integrator says.
+
+### 2. App engine (integrator, used by the UI): 68.4% after 18 lessons vs 8.2% for the ordinary network. CONFIRMED
+- Rerun: `node integrator/test_engine.js`. Reproduces exactly: 68.4% vs 8.2% after 18 packs (90 categories); 61.3% after 1.
+- Leak check: teach features come from rows 0-1199, quiz drawings from rows 1200-1499 (`export_app.py`); pack
+  categories are all lesson categories, none from the base's 45.
+- Caveat: the "ordinary network" learns only from the newest lesson (150 steps), so 8.2% is what forgetting looks
+  like, not a strong rival. On the shared benchmark the fair rivals are the plain network practising on saved drawings
+  and the network trained on saved drawings only (see the baseline table). Also: the first pack's accuracy falls from
+  61% to 41% as look-alike categories arrive later; that is crowding, not forgetting (the head equals training on all).
+
+### 3. Base stream: base v1 retrained on 30k drawings per base category with an MLP projector head: 52.2% vs 48.1%. CONFIRMED
+- Their caveat: the base was picked among ~7 candidates on test rows. So I checked on the validation rows, which played
+  no part in their choice: analytic head at lesson 60 = **52.6% (new base) vs 48.4% (base v1)**, +4.2, same on all 5 seeds.
+- Leak check: training code (`base/src/lib.py`, `train.py`) loads only the 45 base categories from `split.json`;
+  feature normalisation measured on base categories. Features file has all 300 lesson categories, 1500 rows each.
+- Test-row rerun with 5 seeds: 52.2% at lesson 60 on every seed (look-alike @30: see CONSISTENT_TABLE.md).
+
+### 4. Base stream: newest base v1_mlp_2m (projector head, trained twice as long): 53.8% vs 48.1%. CONFIRMED
+- Leak check: config in the weights file says real=True, synth=[], 45 base categories only (`train.py` loads only
+  `split.json` "base"); base and lesson category lists do not overlap; I recomputed features from the saved weights
+  with the repo's Base class and they match the shared features file (max difference 0.001, float16 rounding).
+- Rerun, statistics head D=2048: test 53.8% at lesson 60 on 3 seeds x 2 groupings; validation rows 54.1% (v1: 48.4%).
+- Same size (240k weights) and same browser cost as v1, per the base stream's node check.
+
+### 5. Router stream: ridge router on a richer read-out (640 numbers), D=6144, no saved drawings: 55.3%. CONFIRMED, memory caveat
+- Rerun: I rebuilt the 640-number read-out myself from base v1 (normalisation from base categories only, as in their
+  `featx.py`), then `omnibench.py stats_router.py --feats feats_multi.pt`, seeds 0-2 x 2 groupings: **55.3% at lesson 60
+  in all 6 runs**; router right 62% (look-alike) / 56% (random). Validation rows: 55.5%. So D and lambda were not tuned
+  to the test rows in any way that matters.
+- Audit: no training rows kept, predictions independent of the test batch, fixed cost per lesson.
+- Memory: 45.4M numbers at lesson 60 (6144 x 6144 sums + per-category sums + head + random layer) = **772 raw drawings'
+  worth per category**, 64% of the raw lesson drawings. Fixed size as lessons grow, but not small.
+- Equal memory: a network trained on 236 saved read-out rows per category (same numbers) gets 53.6% (2 seeds).
+  Fair margin +1.7 points.
+- "Beats retraining on everything (50.4%)" is not supported: that ceiling was under-trained. On the plain 128 numbers the
+  tuned ceiling is 55.8%; the ceiling on the 640-number read-out is running.
+
+### 6. Mechanisms stream: compact Gaussians per category + frozen per-lesson experts: 54.5% / 54.0%. CONFIRMED, fair at equal memory
+- Rerun: `omnibench.py statfuse.py` (their file, default settings), seeds 0-2 x 2 groupings: **54.4% ± 0.1 look-alike,
+  54.0% random at lesson 60**; lesson 30: 63.3% / 62.9%. Validation rows: 54.8%.
+- Leak check: per-category means and 16 main directions computed from the lesson's own training rows; experts trained
+  on the lesson's rows only; no statistics head (no Gram matrix) in the default; the square-root transform undoes the
+  base-category normalisation only. No training rows kept (after fixing a rare false alarm in my detector, every run is
+  clean), predictions independent of the test batch, flat cost per lesson.
+- Memory: 1.70M numbers (0.67M Gaussians + 1.03M expert weights) = **29 raw drawings' worth per category**.
+- Equal memory: network on 44 saved feature rows/cat 42.5%; Dec 26 experts + router on 44 saved/cat 43.4%. **+11 points.**
+- Ceiling: 1.4 points under the tuned retrain-everything network (55.8%). Their "+4 over retrain-everything" used the
+  old 50.4%; their own end-to-end ceiling (55.5%) agrees with mine.
+- Known family (per-category Gaussians with shrinkage and power transform; spiked covariances), as their findings say.
+  The fusion with frozen per-lesson experts and the compact version at this memory is the part measured here.
+
+### 7. Landscape stream
+- Retracted its own "grow the features" wins after finding their stored generators were as big as the raw data. Its
+  equal-memory table agrees with the checks here. Nothing left to verify as a win.
+
+
 
 ## Leak and fairness notes
 

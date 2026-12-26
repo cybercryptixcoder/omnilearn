@@ -1,0 +1,18 @@
+# omnibench: cheat_testpool.py  (split=val, feats=base_v1)
+
+Mean accuracy over seeds with 95% interval. Delta = paired difference vs that baseline on the same seeds.
+
+| groups | saved/cat | lesson | seeds | this learner | plain | plain+saved | saved only | experts+router (repo) | big (ceiling) | delta vs best rule-abiding baseline |
+|---|---|---|---|---|---|---|---|---|---|---|
+| lookalike | 20 | 1 | 1 | **80.6±nan** | – | – | – | 88.4±nan | – | -7.8±nan vs ref_experts |
+| lookalike | 20 | 10 | 1 | **56.8±nan** | – | – | – | 64.5±nan | – | -7.7±nan vs ref_experts |
+
+## Audit (measured by the harness)
+
+- stored numbers at the end (not weights): 6,450 to 6,450
+- weights at the end: 0 to 0
+- training rows kept as exact copies (max): 0; allowed k x classes
+- replay budget it is compared at (k x classes x dim floats): [128000]
+- test-batch agreement (min): 0.9732
+- seconds per lesson, first 5 vs last 5 (mean): 0.00 vs 0.00
+- FLAGS: ['predictions depend on the test batch']
