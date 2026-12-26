@@ -1,0 +1,6 @@
+epoch 0 loss 2.057 base-category test acc 0.502 (48s)
+epoch 1 loss 1.509 base-category test acc 0.682 (47s)
+epoch 2 loss 1.077 base-category test acc 0.749 (48s)
+epoch 3 loss 1.056 base-category test acc 0.778 (49s)
+epoch 4 loss 0.968 base-category test acc 0.795 (47s)
+epoch 5 loss 0.971 base-category test acc 0.800 (49s)

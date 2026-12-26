@@ -1,0 +1,1 @@
+base trained on 45 categories, test accuracy 0.800
