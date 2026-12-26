@@ -1,0 +1,3 @@
+{"kind": "lookalike", "feats": "grid4", "dim": 1792, "lesson": 10, "r6144_l1_cat": 0.7579, "r6144_l1_router": 0.8643, "r0_l1_cat": 0.7337, "r0_l1_router": 0.8493, "eval_s": 1.7}
+{"kind": "lookalike", "feats": "grid4", "dim": 1792, "lesson": 30, "r6144_l1_cat": 0.6568, "r6144_l1_router": 0.735, "r0_l1_cat": 0.6039, "r0_l1_router": 0.6929, "eval_s": 3.6}
+{"kind": "lookalike", "feats": "grid4", "dim": 1792, "lesson": 60, "r6144_l1_cat": 0.5369, "r6144_l1_router": 0.6068, "r0_l1_cat": 0.4777, "r0_l1_router": 0.556, "eval_s": 6.6}
