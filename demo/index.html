@@ -129,17 +129,40 @@ input[type=range]{accent-color:var(--ours);min-height:44px;vertical-align:middle
 </div></section>
 
 <section class="band"><div class="wrap" id="long">
-  <h2 id="longTitle">100 lessons in a row</h2>
-  <p class="lede" id="longLede">Loading the results…</p>
+  <h2>Sixty lessons in a row</h2>
+  <p class="lede">The same comparison at scale: 300 doodle categories arrive as 60 lessons of 5. Every method keeps 20 saved drawings per category and nothing else, and every update costs the same fixed amount of training. The dashed line breaks that rule: it is one network retrained from scratch on every drawing ever seen, so it shows the best you could hope for.</p>
+  <div class="row" role="group" aria-label="How categories are grouped into lessons">
+    <button id="gLook" class="main">Look-alike groups</button><button id="gRand">Random groups</button>
+  </div>
+  <p class="small" id="gNote"></p>
   <div class="figs" id="longFigs"></div>
   <div class="legend" id="longLegend"></div>
-  <svg id="longCurve" width="100%" height="300" role="img" aria-label="Accuracy on all categories so far, over 100 lessons"></svg>
-  <div class="scroll" style="margin-top:16px"><table id="longTable"></table></div>
+  <svg id="longCurve" width="100%" height="300" role="img" aria-label="Accuracy on all categories so far, lesson by lesson"></svg>
+  <div class="scroll" style="margin-top:16px"><table id="longTable" class="stack"></table></div>
   <p class="small" id="longNote"></p>
+</div></section>
+
+<section class="band" style="background:var(--froz)"><div class="wrap">
+  <h2>Four very different skills, one after another</h2>
+  <p class="lede">One system learns handwritten digits, then clothing photos, then doodles, then spoken digits, each a lesson of 10 categories, on the same frozen base. A spoken digit becomes a picture of its sound: pitch from bottom to top, time from left to right. Here the router has an easy job, because the skills look nothing alike.</p>
+  <div class="figs" id="skFigs"></div>
+  <div class="scroll"><table id="skTable" class="stack"></table></div>
+  <h3 style="margin-top:22px">Pick an example and ask</h3>
+  <p class="small">These are test examples neither system saw while learning, answered by the trained models running in this page after all four lessons.</p>
+  <div class="pad" style="margin-top:10px">
+    <div id="skGallery" class="thumbs" style="gap:5px"></div>
+    <div class="grid" style="align-content:start">
+      <div class="panel plain"><h3>Plain network says</h3><div class="answer" id="skPlain">–</div><div class="small" id="skReplay"></div></div>
+      <div class="panel ours"><h3>Experts + router</h3><div class="small">Router: which skill is it?</div><div class="bars" id="skRouter"></div>
+        <div class="small" style="margin-top:10px" id="skEName">Expert says</div><div class="answer" id="skOurs">–</div></div>
+    </div>
+  </div>
+  <p class="small" id="skTruth" aria-live="polite"></p>
 </div></section>
 
 <script src="data.js"></script>
 <script src="model.js"></script>
+<script src="skills.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -283,28 +306,75 @@ $("sample").onclick = () => { const T = taught(); if (!T.length) { answer(null);
   showSeen(px); answer(feat(c, j)); $("aPlain").title = $("aOurs").title = "This was a " + CATS[c]; busy(`That quiz drawing is a ${CATS[c]}.`); };
 padReset(); reset();
 
-// --- long run results ---
-let LR = null;
-const SER = [["big", "One big model (keeps all data)", "--mute"], ["ours_oracle", "Experts told the right lesson", "--hi2"], ["ours", "Experts + router", "--ours"], ["saved_only", "Network on saved drawings only", "--sv"], ["plain_replay", "Plain + practise on saved", "--pr"], ["plain", "Plain network", "--plain"]];
-document.documentElement.style.setProperty("--hi2", "light-dark(#2b8a3e,#69db7c)");
-document.documentElement.style.setProperty("--sv", "light-dark(#7048e8,#b197fc)");
-document.documentElement.style.setProperty("--pr", "light-dark(#e67700,#ffc078)");
-function longCurve() {
-  if (!LR) return; const svg = $("longCurve"), W = svg.clientWidth || 600, H = 300, l = 40, r = 12, t = 12, b = 28, n = LR.n;
-  const X = i => l + (W - l - r) * (i - 1) / (n - 1), Y = v => t + (H - t - b) * (1 - v);
-  let s = [0, .25, .5, .75, 1].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text>`).join("");
-  s += [1, 20, 40, 60, 80, 100].filter(v => v <= n).map(v => `<text x="${X(v)}" y="${H - 8}" text-anchor="middle">${v}</text>`).join("");
-  for (const [k, , col] of SER) { const pts = LR.curve.filter(d => d[k] != null).map(d => `${X(d.task)},${Y(d[k])}`).join(" ");
-    s += `<polyline points="${pts}" fill="none" stroke="var(${col})" stroke-width="${k === "ours" ? 4 : 2.5}" stroke-linejoin="round" ${k === "big" ? 'stroke-dasharray="6 5"' : ""}/>`; }
+// --- 60 lessons ---
+let LR = null, LG = "lookalike";
+const SER = [["big", "One big model on all data", "--mute", 1], ["ours_oracle", "Experts told the right lesson", "--ok"], ["ours_notmine", "Experts + router", "--ours"],
+  ["saved_only", "Network on saved drawings only", "--sv"], ["plain_replay", "Plain + practise on saved drawings", "--pr"], ["plain", "Plain network", "--plain"]];
+for (const [k, v] of [["--ok", "light-dark(#2b8a3e,#69db7c)"], ["--sv", "light-dark(#7048e8,#b197fc)"], ["--pr", "light-dark(#e67700,#ffc078)"]]) document.documentElement.style.setProperty(k, v);
+function lineChart(svg, data, series, n, H) {
+  const W = svg.clientWidth || 600, l = 40, r = 12, t = 12, b = 28;
+  const X = i => l + (W - l - r) * (i - 1) / Math.max(1, n - 1), Y = v => t + (H - t - b) * (1 - v / 100);
+  let s = [0, 25, 50, 75, 100].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`).join("");
+  s += [1, 10, 20, 30, 40, 50, 60].filter(v => v <= n).map(v => `<text x="${X(v)}" y="${H - 8}" text-anchor="middle">${v}</text>`).join("");
+  for (const [k, , col, dash] of series) { const pts = data.filter(d => d[k] != null).map(d => `${X(d.task)},${Y(d[k])}`).join(" ");
+    s += `<polyline points="${pts}" fill="none" stroke="var(${col})" stroke-width="${k === "ours_notmine" ? 4 : 2.5}" stroke-linejoin="round" ${dash ? 'stroke-dasharray="6 5"' : ""}/>`; }
   svg.innerHTML = s;
 }
-fetch("results.json").then(r => r.json()).then(d => {
-  LR = d; $("longTitle").textContent = d.title; $("longLede").textContent = d.lede;
-  $("longFigs").innerHTML = d.figs.map(f => `<div class="fig" style="--c:var(${esc(f.c)})"><div class="big">${esc(f.v)}</div><div>${esc(f.l)}</div></div>`).join("");
-  $("longLegend").innerHTML = SER.map(([, n, c]) => `<span style="--c:var(${c})">${esc(n)}</span>`).join("");
-  $("longTable").innerHTML = `<tr>${d.table[0].map(h => `<th>${esc(h)}</th>`).join("")}</tr>` + d.table.slice(1).map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("");
-  $("longNote").textContent = d.note; longCurve();
-}).catch(() => { $("longLede").textContent = "The 100-lesson results are still running."; });
+function longCurve() { if (!LR) return; const v = LR.long[LG + "-20"]; if (v) lineChart($("longCurve"), v.curve, SER, v.tasks, 300); }
+function showLong() {
+  const v = LR.long[LG + "-20"]; $("gLook").className = LG === "lookalike" ? "main" : ""; $("gRand").className = LG === "random" ? "main" : "";
+  if (!v) { $("longFigs").innerHTML = ""; $("gNote").textContent = "This run is still going."; return; }
+  const c = v.curve, last = c[c.length - 1], bigs = c.filter(d => d.big != null), bl = bigs[bigs.length - 1];
+  $("gNote").textContent = (LG === "lookalike" ? "Categories whose drawings look alike share a lesson, for example: " : "Categories are grouped at random, for example: ") + v.examples.slice(0, 2).map(g => g.join(", ")).join("; ") + ".";
+  const cost = c.reduce((a, d) => a + d.time_expert + d.time_router, 0) / c.length;
+  const figs = [[last.ours_notmine + "%", "Experts + router, all " + last.task * v.per_task + " categories after lesson " + last.task, "--ours"],
+    [last.plain_replay + "%", "Plain network practising on the same saved drawings", "--pr"], [last.plain + "%", "Plain network", "--plain"],
+    [last.router_acc + "%", "Router picks the right lesson", "--ink"], [last.ours_oracle + "%", "Experts right when told the lesson", "--ok"],
+    [cost.toFixed(1) + " s", `Training per new lesson on this computer's processor, flat from lesson 1 to ${last.task}`, "--ink"]];
+  $("longFigs").innerHTML = figs.map(([a, b, col]) => `<div class="fig" style="--c:var(${col})"><div class="big">${esc(a)}</div><div>${esc(b)}</div></div>`).join("");
+  $("longLegend").innerHTML = SER.map(([, nm, col]) => `<span style="--c:var(${col})">${esc(nm)}</span>`).join("");
+  const at = [10, 30, last.task].filter((x, i, a) => a.indexOf(x) === i), row = m => at.map(t => { const d = c.find(e => e.task === t); return d && d[m] != null ? d[m] + "%" : "–"; });
+  $("longTable").innerHTML = `<thead><tr><th>Method</th>${at.map(t => `<th>After lesson ${t}</th>`).join("")}</tr></thead>` +
+    ["plain", "plain_replay", "saved_only", "ours", "ours_notmine", "ours_oracle", "big"].map(m => `<tr><td>${esc(LR.names[m])}</td>${row(m).map(x => `<td>${x}</td>`).join("")}</tr>`).join("") +
+    `<tr><td>Router picks the right lesson</td>${row("router_acc").map(x => `<td>${x}</td>`).join("")}</tr>`;
+  const ks = Object.values(LR.long).filter(o => o.groups_kind === LG && o.k !== 20);
+  $("longNote").textContent = ks.length ? "Other amounts of saved drawings, after lesson " + ks[0].curve[ks[0].curve.length - 1].task + ": " + ks.map(o => { const d = o.curve[o.curve.length - 1]; return `${o.k} per category: experts + router ${d.ours_notmine}%, plain practising ${d.plain_replay}%, router ${d.router_acc}%`; }).join("; ") + "." : "";
+  longCurve();
+}
+$("gLook").onclick = () => { LG = "lookalike"; showLong(); }; $("gRand").onclick = () => { LG = "random"; showLong(); };
+
+// --- four skills ---
+let SKM = null;
+function loadMLP(w) { const m = MLP(128, w.nh, w.nout); for (const k of ["W1", "b1", "W2", "b2"]) m.P[k].set(f16(B64(w[k]))); return m; }
+function showSkills() {
+  const v = LR.skills["20"]; if (!v) return; const b = v.balanced;
+  $("skFigs").innerHTML = [[b.ours_notmine + "%", "Experts + router, average over the four skills", "--ours"], [b.plain_replay + "%", "Plain network practising on the same saved drawings", "--pr"],
+    [b.plain + "%", "Plain network", "--plain"], [v.router_acc + "%", "Router picks the right skill", "--ink"]].map(([a, t, c]) => `<div class="fig" style="--c:var(${c})"><div class="big">${esc(a)}</div><div>${esc(t)}</div></div>`).join("");
+  $("skTable").innerHTML = `<thead><tr><th>After all four lessons</th>${v.skills.map(s => `<th>${esc(s)}</th>`).join("")}</tr></thead>` +
+    ["plain", "plain_replay", "saved_only", "ours_notmine", "ours_oracle", "big"].filter(m => v.per_skill[m]).map(m => `<tr><td>${esc(LR.names[m])}</td>${v.per_skill[m].map(x => `<td>${x}%</td>`).join("")}</tr>`).join("");
+}
+function skillsGallery() {
+  if (typeof SKILLS === "undefined") return;
+  SKM = { router: loadMLP(SKILLS.router), experts: SKILLS.experts.map(loadMLP), plain: loadMLP(SKILLS.plain), replay: loadMLP(SKILLS.plain_replay) };
+  const img = B64(SKILLS.ex_img), ft = f16(B64(SKILLS.ex_feat)), g = $("skGallery");
+  SKILLS.ex_cls.forEach((c, n) => { if (n % 3 > 1) return;
+    const cv = document.createElement("canvas"); cv.width = cv.height = 28; const x = cv.getContext("2d"), im = x.createImageData(28, 28);
+    for (let i = 0; i < 784; i++) { const q = i & 1 ? img[n * 392 + (i >> 1)] & 15 : img[n * 392 + (i >> 1)] >> 4, w = 255 - q * 17; im.data.set([w, w, w, 255], i * 4); }
+    x.putImageData(im, 0, 0); const bt = document.createElement("button"); bt.style.cssText = "padding:2px;min-height:44px;min-width:44px;border-width:1px";
+    bt.setAttribute("aria-label", "Example from " + SKILLS.skills[Math.floor(c / 10)]); cv.style.cssText = "width:36px;height:36px"; bt.appendChild(cv);
+    bt.onclick = () => askSkill(ft.subarray(n * 128, n * 128 + 128), c); g.appendChild(bt); });
+}
+function askSkill(f, c) {
+  const arg = p => p.indexOf(Math.max(...p)), N = SKILLS.names, R = SKM.router.probs(f);
+  let best = -1, bc = 0, bs = 0; SKM.experts.forEach((e, s) => e.probs(f).slice(0, 10).forEach((v, i) => { if (R[s] * v > best) { best = R[s] * v; bc = s * 10 + i; bs = s; } }));
+  $("skPlain").textContent = N[arg(SKM.plain.probs(f))];
+  $("skReplay").textContent = "Practising on saved drawings, it says: " + N[arg(SKM.replay.probs(f))];
+  $("skRouter").innerHTML = Array.from(R).map((v, s) => `<div class="bar ${s === bs ? "pick" : ""}"><span>${esc(SKILLS.skills[s])}</span><i style="width:${v * 100}%"></i><span>${Math.round(v * 100)}%</span></div>`).join("");
+  $("skEName").textContent = SKILLS.skills[bs] + " expert says"; $("skOurs").textContent = N[bc];
+  $("skTruth").textContent = `The right answer: ${N[c]} (${SKILLS.skills[Math.floor(c / 10)].toLowerCase()}).`;
+}
+fetch("results.json").then(r => r.json()).then(d => { LR = d; showLong(); showSkills(); }).catch(() => { $("gNote").textContent = "The results file did not load."; });
+skillsGallery();
 }
 </script>
 </body>
