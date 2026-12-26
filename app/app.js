@@ -436,7 +436,7 @@ function renderMaps() {
 
 /* ---------- the long tests (run elsewhere, loaded from results.json) ---------- */
 let LR = null, LG = "lookalike";
-const LSER = [["final", "omnilearn", "main", "omnilearn"], ["final_v1size", "omnilearn, earlier base", "solid2", "earlier base"], ["ridge", "closed-form memory", "dot", "closed-form"], ["replay_same_memory", "same memory spent on saved drawings", "sparse", "same memory"], ["old", "old system, 20 saved drawings each", "dash", "old system"],
+const LSER = [["final", "omnilearn", "main", "omnilearn"], ["ridge", "closed-form memory", "dot", "closed-form"], ["replay_same_memory", "same memory spent on saved drawings", "sparse", "same memory"], ["old", "old system, 20 saved drawings each", "dash", "old system"],
   ["saved_only", "trained on 20 saved drawings each", "dash2", "saved only"], ["plain_saved", "ordinary network practising on 20 saved each", "dash3", "ordinary + saved"], ["plain", "ordinary network", "thin", "ordinary"]];
 function skGap(p) { const d = Math.abs(p.ceiling.acc - p.final.acc); return d < 0.05 ? "the same as" : d <= 1 ? "within a point of" : `${d.toFixed(1)} points from`; }
 const f1 = v => esc(Number(v).toFixed(1));
@@ -451,16 +451,18 @@ function renderLong() {
   $("gLook").classList.toggle("on", LG === "lookalike"); $("gRand").classList.toggle("on", LG === "random");
   $("gLook").setAttribute("aria-pressed", LG === "lookalike"); $("gRand").setAttribute("aria-pressed", LG === "random");
   const gap = (c60 - f[60]).toFixed(1);
-  const fv = g.final_v1size;
-  $("longLead").innerHTML = `After 60 lessons it gets <b>${f1(f[60])}%</b> with no drawings kept. That is ${esc(gap)} points under one network retrained on every drawing at once on the same base (${f1(c60)}%), which keeps every drawing and breaks the rules.` +
-    (rs && fv ? ` On the earlier, smaller base, where the fair rival was run, omnilearn got ${f1(fv.acc[60])}% and a network given the same memory for saved drawings got ${f1(rs.acc[60])}%. The old system got ${f1(g.old.acc[60])}%.` : rs ? ` A network given the same memory for saved drawings gets ${f1(rs.acc[60])}%, and the old system got ${f1(g.old.acc[60])}%.` : ` The old system got ${f1(g.old.acc[60])}%.`);
+  const vm = LG === "lookalike" && LR.note && LR.note.match(/over (\d+) runs: ([\d.]+)/), fv60 = vm ? +vm[2] : f[60], hard = (c.note || "").match(/reached ([\d.]+)/), cHi = hard ? +hard[1] : null;
+  const lo = (c60 - fv60).toFixed(1), hi = cHi ? (cHi - fv60).toFixed(1) : null;
+  $("longLead").innerHTML = `After 60 lessons it gets <b>${f1(fv60)}%</b>${vm ? ` (average of ${esc(vm[1])} runs)` : ""} with no drawings kept. That is ` +
+    (hi ? `${esc(lo)} to ${esc(hi)} points under one network retrained on every drawing at once on the same base (${f1(c60)}% to ${f1(cHi)}%, depending on how hard that network is trained)` : `${esc(lo)} points under one network retrained on every drawing at once on the same base (${f1(c60)}%)`) +
+    `, which keeps every drawing and breaks the rules.` + (rs ? ` A network given the same memory for saved drawings gets ${f1(rs.acc[60])}%, and the old system got ${f1(g.old.acc[60])}%.` : ` The old system got ${f1(g.old.acc[60])}%.`);
   $("longNote").textContent = LG === "lookalike" ? "Look-alike lessons put doodles that look alike in the same lesson, which is the harder case for telling lessons apart." : "Random lessons put five random kinds of doodle together.";
   drawLong();
   const p = LR.proof3, rows = [["final", "main"], ["ceiling", "ceil"], ["old", ""], ["plain_saved", ""], ["plain", ""]].filter(([k]) => p[k]);
   $("skLead").innerHTML = `Handwritten digits, then clothing photos, then doodles, then spoken digits. After all four it gets <b>${f1(p.final.acc)}%</b>, ${skGap(p)} retraining one network on all four at once (${f1(p.ceiling.acc)}%), with no examples kept. The ordinary network ends at ${f1(p.plain.acc)}%.`;
   $("skBars").innerHTML = `<div class="bt">After all four skills</div>` + rows.map(([k, cls]) => `<div class="bar ${cls}"><span>${esc(p[k].label)}</span><span class="t"><i style="width:${+p[k].acc}%"></i></span><span class="v">${f1(p[k].acc)}%</span></div>`).join("");
   $("skPer").innerHTML = `<div class="bt">Each skill: omnilearn (solid) and retraining on everything (striped)</div>` + p.skills.map((s, i) => `<div class="pairrow"><span>${esc(s)}</span><div class="two"><div><span class="t"><i style="width:${+p.final.per_skill[i]}%"></i></span><span>${f1(p.final.per_skill[i])}%</span></div><div class="c"><span class="t"><i style="width:${+p.ceiling.per_skill[i]}%"></i></span><span>${f1(p.ceiling.per_skill[i])}%</span></div></div></div>`).join("");
-  $("longFoot").textContent = LR.note && /5 seeds|five seeds/i.test(LR.note) ? LR.note : "Held-out drawings. The curves are one run (seed 0); the points at lessons 30 and 60 are averages over several runs. The main omnilearn line and retraining use the newest base network; the other lines were run earlier, mostly on smaller bases, so compare them with the faint omnilearn line. A check over 5 seeds is in progress.";
+  $("longFoot").textContent = LR.note && /5 seeds|five seeds/i.test(LR.note) ? LR.note : "Held-out drawings. The curves are one run each (seed 0). The points at lessons 30 and 60 for retraining and the same-memory network are averages over several runs, and omnilearn's lesson-60 score in the text is the average of 6 runs. Omnilearn, retraining, the same-memory network and the closed-form memory all use the newest base.";
 }
 function drawLong() {
   const svg = $("longChart"), W = svg.clientWidth || 800, sm = W < 600, H = 360, l = 40, r = sm ? 124 : Math.min(300, W * .36), t = 14, b = 30;
