@@ -48,7 +48,7 @@
       for (const l of E.lessons()) { const x = ls.get(l.name) || { name: l.name, labels: [], source: l.source, taughtAt: l.taughtAt, examples: 0 };
         for (const lb of l.labels) if (!x.labels.includes(lb)) x.labels.push(lb); x.examples += l.examples; ls.set(l.name, x); }
       return { version, lessons: [...ls.values()], classes: E.classes().map(c => ({ label: c.label, lesson: c.lesson, n: c.n, source: c.source })),
-        stats: E.stats(), history, memory: memPicture(), D, lambda: E.lambda };
+        stats: E.stats(), history, memory: memPicture(), D };
     }
     function see(f) {
       if (!E.classes().length) return { empty: true };

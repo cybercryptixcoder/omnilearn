@@ -71,8 +71,11 @@
           for (let c = 0; c < t.C; c++) for (let i = 0; i < h; i++) for (let j = 0; j < h; j++) { const q = c * H * H + 2 * i * H + 2 * j; d[c * h * h + i * h + j] = Math.max(t.d[q], t.d[q + 1], t.d[q + H], t.d[q + H + 1]); }
           T[op.out] = { C: t.C, H: h, d }; }
         else if (op.op === "gap") { const t = T[op.in], HH = t.H * t.H, f = new Float32Array(t.C);
-          for (let c = 0; c < t.C; c++) { let s = 0; for (let i = 0; i < HH; i++) s += t.d[c * HH + i]; f[c] = (s / HH - mean[c]) / std[c]; } T[op.out] = { f }; }
-        else if (op.op === "out") return T[op.in].f;
+          for (let c = 0; c < t.C; c++) { let s = 0; for (let i = 0; i < HH; i++) s += t.d[c * HH + i]; f[c] = s / HH; } T[op.out] = { f }; }
+        else if (op.op === "gmp") { const t = T[op.in], HH = t.H * t.H, f = new Float32Array(t.C);
+          for (let c = 0; c < t.C; c++) { let s = -Infinity; for (let i = 0; i < HH; i++) if (t.d[c * HH + i] > s) s = t.d[c * HH + i]; f[c] = s; } T[op.out] = { f }; }
+        else if (op.op === "cat") { const parts = op.ins.map(k => T[k].f), f = new Float32Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parts) { f.set(p, o); o += p.length; } T[op.out] = { f }; }
+        else if (op.op === "out") { const f = T[op.in].f, g = new Float32Array(f.length); for (let c = 0; c < f.length; c++) g[c] = (f[c] - mean[c]) / std[c]; return g; }
       }
       throw new Error("base graph has no output");
     };
@@ -230,7 +233,7 @@
 
   // ---------- the engine ----------
   async function load(data, opt = {}) {
-    const Dm = opt.D || 1024, MODE = opt.mode || "ridge", LAMBDA = opt.lambda || (MODE === "lda" ? 1 : 10), REF_N = opt.refN || 150, TEMP = opt.temp || 18;
+    const Dm = opt.D || 1024, MODE = opt.mode || "ridge", LAMBDA = opt.lambda || (MODE === "lda" ? 1 : (K => 300 / Math.sqrt(K))), REF_N = opt.refN || 150, TEMP = opt.temp || 18;
     const mean = f32(B64(data.mean)), std = f32(B64(data.std)), dim = data.dim || 128;
     const baseFeatures = data.base.ops ? makeGraphBase(data.base, mean, std) : makeBase(data.base, mean, std);
     const nc = data.cats.length;
@@ -263,8 +266,8 @@
     }
     function solve() {
       const K = classes.length; if (!K) { W = null; return; }
-      const A = new Float64Array(Dm * Dm);
-      for (let i = 0; i < Dm; i++) { const ri = i * Dm; for (let j = i; j < Dm; j++) { const v = G[ri + j]; A[ri + j] = v; A[j * Dm + i] = v; } A[ri + i] += LAMBDA; }
+      const A = new Float64Array(Dm * Dm), lam = typeof LAMBDA === "function" ? LAMBDA(K) : LAMBDA;
+      for (let i = 0; i < Dm; i++) { const ri = i * Dm; for (let j = i; j < Dm; j++) { const v = G[ri + j]; A[ri + j] = v; A[j * Dm + i] = v; } A[ri + i] += lam; }
       W = new Float32Array(Dm * K); bias = new Float32Array(K);
       if (MODE === "lda") { // shared within-category scatter: Sw = G - sum_c S_c S_c^T / n_c, then Gaussian classifier with equal priors
         for (const c of classes) { const s = c.sum, inv = 1 / c.wn;
