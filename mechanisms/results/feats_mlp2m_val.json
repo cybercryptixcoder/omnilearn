@@ -1,0 +1,26 @@
+[
+ {
+  "lesson": 10,
+  "ridge": 77.8,
+  "gauss": 76.96,
+  "gauss16": 77.44,
+  "gauss16+experts": 78.12,
+  "fused": 78.68
+ },
+ {
+  "lesson": 30,
+  "ridge": 66.09,
+  "gauss": 69.31,
+  "gauss16": 69.59,
+  "gauss16+experts": 70.25,
+  "fused": 70.31
+ },
+ {
+  "lesson": 60,
+  "ridge": 54.05,
+  "gauss": 59.48,
+  "gauss16": 59.94,
+  "gauss16+experts": 60.57,
+  "fused": 60.56
+ }
+]

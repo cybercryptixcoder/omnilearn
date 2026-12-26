@@ -15,7 +15,7 @@ import statfuse as SF
 kind, seed = sys.argv[1], int(sys.argv[2]); L = lessons(kind, seed=seed); P = 5
 AT = [1] + list(range(5, 61, 5))
 torch.manual_seed(seed); g = torch.Generator().manual_seed(seed)
-m = SF.StatFuse(300, 128, r=0, w_e=1.0, seed=seed)
+m = SF.StatFuse(300, 128, r=0, w_r=1.0, w_e=1.0, seed=seed)
 def mlp(o): return nn.Sequential(nn.Linear(128, 256), nn.ReLU(), nn.Dropout(0.2), nn.Linear(256, o))
 def train(X, Y, o, steps):
     net = mlp(o); opt = torch.optim.Adam(net.parameters(), 1e-3, weight_decay=1e-4)

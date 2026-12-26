@@ -1,0 +1,32 @@
+[
+ {
+  "lesson": 10,
+  "gauss16": 72.16,
+  "gauss16+experts": 73.48,
+  "gauss16+negexperts_w0.5": 72.88,
+  "gauss16+negexperts_w1": 73.24,
+  "gauss16+negexperts_w2": 73.48,
+  "gauss16+negexperts_w4": 73.24,
+  "negexperts_only": 50.72
+ },
+ {
+  "lesson": 30,
+  "gauss16": 63.91,
+  "gauss16+experts": 64.93,
+  "gauss16+negexperts_w0.5": 64.42,
+  "gauss16+negexperts_w1": 64.65,
+  "gauss16+negexperts_w2": 64.73,
+  "gauss16+negexperts_w4": 64.3,
+  "negexperts_only": 40.89
+ },
+ {
+  "lesson": 60,
+  "gauss16": 54.15,
+  "gauss16+experts": 54.68,
+  "gauss16+negexperts_w0.5": 54.5,
+  "gauss16+negexperts_w1": 54.63,
+  "gauss16+negexperts_w2": 54.65,
+  "gauss16+negexperts_w4": 54.16,
+  "negexperts_only": 31.68
+ }
+]

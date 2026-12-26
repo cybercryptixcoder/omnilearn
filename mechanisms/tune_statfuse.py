@@ -5,7 +5,7 @@ from bench import lessons
 import statfuse as SF
 kind = sys.argv[1]; L = lessons(kind); P = 5; AT = (10, 30, 60)
 Xtr = [x[:1100] for x in L.Xtr]; Xva = [x[1100:1200] for x in L.Xtr]
-m = SF.StatFuse(300, 128, r=0, w_e=1.0)
+m = SF.StatFuse(300, 128, r=0, w_r=1.0, w_e=1.0)
 res = []
 for t in range(60):
     lo, hi = t * P, (t + 1) * P

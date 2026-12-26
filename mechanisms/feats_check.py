@@ -10,7 +10,7 @@ Xall = [C[c] for c in L.cats]
 if split == "val": Xtr = [x[:1100] for x in Xall]; Xte = [x[1100:1200] for x in Xall]
 else: Xtr = [x[:1200] for x in Xall]; Xte = [x[1200:1500] for x in Xall]
 ntr, nte = Xtr[0].shape[0], Xte[0].shape[0]
-m = SF.StatFuse(300, Xtr[0].shape[1], r=0, w_e=1.0); out = []
+m = SF.StatFuse(300, Xtr[0].shape[1], r=0, w_r=1.0, w_e=1.0); out = []
 for t in range(60):
     lo, hi = t * 5, t * 5 + 5
     m.learn(torch.cat(Xtr[lo:hi]), torch.arange(lo, hi).repeat_interleave(ntr), t)

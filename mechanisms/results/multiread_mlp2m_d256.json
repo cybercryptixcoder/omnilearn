@@ -1,0 +1,56 @@
+[
+ {
+  "split": "val",
+  "dout": 256,
+  "lesson": 10,
+  "ridge": 69.54,
+  "gauss16": 77.18,
+  "gauss16+experts": 76.88,
+  "numbers_no_ridge": 3355756
+ },
+ {
+  "split": "val",
+  "dout": 256,
+  "lesson": 30,
+  "ridge": 57.41,
+  "gauss16": 69.58,
+  "gauss16+experts": 69.97,
+  "numbers_no_ridge": 3355756
+ },
+ {
+  "split": "val",
+  "dout": 256,
+  "lesson": 60,
+  "ridge": 45.36,
+  "gauss16": 59.92,
+  "gauss16+experts": 60.27,
+  "numbers_no_ridge": 3355756
+ },
+ {
+  "split": "test",
+  "dout": 256,
+  "lesson": 10,
+  "ridge": 70.27,
+  "gauss16": 76.11,
+  "gauss16+experts": 76.82,
+  "numbers_no_ridge": 3355756
+ },
+ {
+  "split": "test",
+  "dout": 256,
+  "lesson": 30,
+  "ridge": 57.44,
+  "gauss16": 68.56,
+  "gauss16+experts": 69.28,
+  "numbers_no_ridge": 3355756
+ },
+ {
+  "split": "test",
+  "dout": 256,
+  "lesson": 60,
+  "ridge": 45.29,
+  "gauss16": 59.35,
+  "gauss16+experts": 59.86,
+  "numbers_no_ridge": 3355756
+ }
+]

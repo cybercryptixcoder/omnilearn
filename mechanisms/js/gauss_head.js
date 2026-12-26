@@ -18,7 +18,7 @@
  */
 (function (root) {
   function GaussHead(opt) {
-    const d = opt.dim || 128, P = opt.power || 0.5, ALPHA = opt.alpha == null ? 0.2 : opt.alpha, N0 = opt.n0 || 50;
+    const d = opt.dim || 128, P = opt.power || 0.5, ALPHA = opt.alpha == null ? 0.2 : opt.alpha, N0 = opt.n0 == null ? 200 : opt.n0;
     const mean = opt.mean, std = opt.std;
     const cats = new Map();                  // label -> {n, s: Float64Array(d), ss: Float64Array(d*d)}
     let poolSS = new Float64Array(d * d), poolN = 0, dirty = true, fac = null;
@@ -91,7 +91,21 @@
       let z = 0; for (const [, v] of ll) z += Math.exp(v - m); const lz = m + Math.log(z);
       return new Map(ll.map(([l, v]) => [l, v - lz]));
     }
-    return { teach, forget, logLik, logProbs, size: () => cats.size,
+    function logProbsAvg(featsList) {      // average log probabilities over varied copies of one drawing
+      const acc = new Map();
+      for (const f of featsList) for (const [l, v] of logProbs(f)) acc.set(l, (acc.get(l) || 0) + v / featsList.length);
+      return acc;
+    }
+    // score_c = wg*logP_gauss(c) + we*logP_expert(c | its lesson) + wl*log P_gauss(lesson of c)
+    // (validation choice: wg 0.5, we 2, wl 0.5). lessonOf: Map label -> lesson name; expertLogP: Map label -> log prob
+    function fuse(gaussLogP, expertLogP, lessonOf, wg = 0.5, we = 2, wl = 0.5) {
+      const les = new Map();
+      for (const [l, v] of gaussLogP) { const k = lessonOf.get(l); les.set(k, les.has(k) ? Math.max(les.get(k), v) + Math.log1p(Math.exp(-Math.abs(les.get(k) - v))) : v); }
+      const out = new Map();
+      for (const [l, v] of gaussLogP) out.set(l, wg * v + we * (expertLogP && expertLogP.has(l) ? expertLogP.get(l) : 0) + wl * les.get(lessonOf.get(l)));
+      return out;
+    }
+    return { teach, forget, logLik, logProbs, logProbsAvg, fuse, size: () => cats.size,
              storedNumbers: () => cats.size * (d + d * (d + 1) / 2 + 1) + d * (d + 1) / 2 };
   }
   if (typeof module !== "undefined") module.exports = { GaussHead }; else root.GaussHead = GaussHead;

@@ -1,0 +1,61 @@
+{
+ "tag": "mlp2m_s1",
+ "seed": 2,
+ "kind": "lookalike",
+ "w": [
+  0.5,
+  2.0,
+  0.5
+ ],
+ "steps": [
+  {
+   "lesson": 1,
+   "ridge": 91.6,
+   "gauss16+experts": 91.47,
+   "copies_gauss16": 91.4,
+   "copies_gauss16+experts": 91.4
+  },
+  {
+   "lesson": 10,
+   "ridge": 77.45,
+   "gauss16+experts": 78.23,
+   "copies_gauss16": 77.87,
+   "copies_gauss16+experts": 78.68
+  },
+  {
+   "lesson": 20,
+   "ridge": 69.23,
+   "gauss16+experts": 71.38,
+   "copies_gauss16": 71.5,
+   "copies_gauss16+experts": 72.31
+  },
+  {
+   "lesson": 30,
+   "ridge": 65.52,
+   "gauss16+experts": 69.03,
+   "copies_gauss16": 69.46,
+   "copies_gauss16+experts": 70.07
+  },
+  {
+   "lesson": 40,
+   "ridge": 58.85,
+   "gauss16+experts": 63.39,
+   "copies_gauss16": 63.8,
+   "copies_gauss16+experts": 64.45
+  },
+  {
+   "lesson": 50,
+   "ridge": 56.68,
+   "gauss16+experts": 62.23,
+   "copies_gauss16": 62.8,
+   "copies_gauss16+experts": 63.42
+  },
+  {
+   "lesson": 60,
+   "ridge": 53.85,
+   "gauss16+experts": 60.05,
+   "copies_gauss16": 60.69,
+   "copies_gauss16+experts": 61.27
+  }
+ ]
+}

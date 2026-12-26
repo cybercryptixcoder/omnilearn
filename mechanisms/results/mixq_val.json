@@ -1,0 +1,42 @@
+{
+ "T30_k1_r16": {
+  "acc": 63.9,
+  "numbers_per_cat": 2192
+ },
+ "T30_k2_r8": {
+  "acc": 64.17,
+  "numbers_per_cat": 2320
+ },
+ "T30_k4_r4": {
+  "acc": 63.26,
+  "numbers_per_cat": 2576
+ },
+ "T30_k2_r16": {
+  "acc": 65.12,
+  "numbers_per_cat": 4384
+ },
+ "T30_k1_r32": {
+  "acc": 64.83,
+  "numbers_per_cat": 4256
+ },
+ "T60_k1_r16": {
+  "acc": 54.15,
+  "numbers_per_cat": 2192
+ },
+ "T60_k2_r8": {
+  "acc": 53.92,
+  "numbers_per_cat": 2320
+ },
+ "T60_k4_r4": {
+  "acc": 53.0,
+  "numbers_per_cat": 2576
+ },
+ "T60_k2_r16": {
+  "acc": 55.22,
+  "numbers_per_cat": 4384
+ },
+ "T60_k1_r32": {
+  "acc": 54.94,
+  "numbers_per_cat": 4256
+ }
+}
