@@ -32,7 +32,7 @@ Results are in `RESULTS.md` and `results/*.json`.
 CPU only. Python 3.11+.
 
 ```bash
-python3 -m pip install torch torchvision numpy efficientnet_pytorch
+python3 -m pip install torch numpy
 mkdir -p data weights
 curl -o data/categories.txt https://raw.githubusercontent.com/googlecreativelab/quickdraw-dataset/master/categories.txt
 cd src
