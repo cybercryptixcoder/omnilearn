@@ -1,0 +1,3 @@
+lookalike {"lesson": 1, "acc": 0.902, "acc_first_lesson": 0.902, "learn_s": 16.1446, "saved_rows": 0, "summary_floats": 82560, "params": 439596}
+lookalike {"lesson": 5, "acc": 0.7267, "acc_first_lesson": 0.768, "learn_s": 18.4159, "saved_rows": 0, "summary_floats": 412800, "params": 439596}
+lookalike {"lesson": 10, "acc": 0.6915, "acc_first_lesson": 0.692, "learn_s": 18.8257, "saved_rows": 0, "summary_floats": 825600, "params": 439596}

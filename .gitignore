@@ -5,3 +5,5 @@ weights/
 *.pt
 __pycache__/
 *.log
+data
+weights

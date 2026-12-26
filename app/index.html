@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>omnilearn</title>
+<meta name="claude:search" content="omnilearn is a continual-learning playground that runs real neural networks in the browser. You draw doodles, teach it lessons of five things at a time or your own drawings, quiz it, and watch it keep every lesson while an ordinary network forgets. Bold flat lesson colours like a museum exhibit or hardware product, with a drawing pad, live decision trace, lesson shelf, memory charts and version history.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band masthead">
+  <div class="brand">
+    <h1 class="logo">omnilearn</h1>
+    <div class="ticks" id="ticks" aria-hidden="true"></div>
+  </div>
+  <div class="vstamp" id="vstamp" aria-live="polite"><b id="vnum">v0</b><span id="vinfo">Starting up</span></div>
+  <p class="tag">Teach it one lesson at a time. It keeps every lesson exactly, and it never keeps a single drawing.</p>
+</header>
+
+<div class="loading band" id="loading" role="status">
+  <div class="lbar"><i id="lfill"></i></div>
+  <p id="ltext">Loading the networks and 16,200 real Quick, Draw! drawings</p>
+</div>
+
+<main id="app" hidden>
+<div class="band resume" id="resume" hidden>
+  <div><b>Welcome back.</b> <span id="resumeText"></span></div>
+  <div class="sact"><button class="btn primary" id="resumeYes" type="button">Pick up where I left off</button><button class="btn" id="resumeNo" type="button">Start fresh</button></div>
+</div>
+<section class="band machine" id="machine" aria-label="Try it">
+  <div class="padcol">
+    <div class="step">Draw <small id="padhint">something from a lesson it knows</small></div>
+    <div class="pad" id="padbox">
+      <canvas id="pad" aria-label="Drawing pad. Draw with a mouse, finger or pen."></canvas>
+      <div class="corner" id="padNote"></div>
+      <div class="padempty" id="padEmpty">Draw here, or press Quiz me</div>
+    </div>
+    <div class="tools">
+      <button class="btn" id="undo" type="button">Undo</button>
+      <button class="btn" id="clear" type="button">Clear</button>
+      <button class="btn primary" id="quizme" type="button">Quiz me</button>
+    </div>
+    <div class="sees"><canvas id="seen" width="28" height="28"></canvas><span>What it sees: your drawing shrunk to 28 by 28, like the drawings it learned from.</span></div>
+  </div>
+
+  <div class="trace">
+    <div class="pipe">
+      <div class="stage frozen">
+        <div class="sname"><svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1" y="6" width="10" height="8"/><path d="M3.2 6V4.2a2.8 2.8 0 0 1 5.6 0V6" fill="none"/></svg>Base network</div>
+        <canvas id="vBase" width="160" height="80"></canvas>
+        <div class="snote">Frozen. Turns the drawing into 128 numbers.</div>
+      </div>
+      <div class="stage learned">
+        <div class="sname">Summaries</div>
+        <canvas id="vSum" width="200" height="80"></canvas>
+        <div class="snote" id="sumNote">One per thing it knows. Empty until the first lesson.</div>
+      </div>
+      <div class="stage frozen">
+        <div class="sname"><svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1" y="6" width="10" height="8"/><path d="M3.2 6V4.2a2.8 2.8 0 0 1 5.6 0V6" fill="none"/></svg>Experts</div>
+        <canvas id="vExperts" width="160" height="80"></canvas>
+        <div class="snote" id="expNote">One per lesson, frozen once learned.</div>
+      </div>
+    </div>
+    <div class="readout">
+      <div class="rhead"><span>Which lesson it thinks</span><span>then which thing in it</span></div>
+      <div class="rows" id="rows"></div>
+    </div>
+  </div>
+
+  <div class="anscol">
+    <div class="ans" id="ans">
+      <div class="k">omnilearn says<span class="think" aria-hidden="true"> · looking…</span></div>
+      <div class="word" id="ansWord"></div>
+      <div class="why" id="ansWhy"></div>
+    </div>
+    <div class="fb" id="fb">
+      <button class="btn" id="fbYes" type="button">Right</button>
+      <button class="btn" id="fbNo" type="button">No, it's…</button>
+    </div>
+    <div class="rivals">
+      <div class="plain" id="replayBox">
+        <div class="k">Network with saved drawings</div>
+        <div class="word" id="replayWord"></div>
+        <div class="why" id="replayWhy">Keeps 60 real drawings of each thing and practises on them.</div>
+      </div>
+      <div class="plain" id="plain">
+        <div class="k">Ordinary network</div>
+        <div class="word" id="plainWord"></div>
+        <div class="why" id="plainWhy">Retrained on each new lesson, keeps nothing.</div>
+      </div>
+    </div>
+    <p class="alt" id="alt" hidden></p>
+    <div class="score" id="score" hidden></div>
+  </div>
+</section>
+
+<section class="band shelfband" id="lessons" aria-labelledby="hLessons">
+  <div class="shead">
+    <div>
+      <h2 id="hLessons">Lessons</h2>
+      <p class="sub" id="shelfSub">Each lesson is five kinds of doodle. Teach them in any order.</p>
+    </div>
+    <div class="sact">
+      <button class="btn" id="teachRest" type="button">Teach all the rest</button>
+      <button class="btn primary" id="makeOwn" type="button">Make your own lesson</button>
+    </div>
+  </div>
+  <div class="shelf" id="shelf"></div>
+  <div class="inside" id="inside" hidden></div>
+</section>
+
+<section class="band memband" id="memory" aria-labelledby="hMem">
+  <h2 id="hMem">What it still remembers</h2>
+  <p class="sub">Quiz score on held-out drawings of every lesson taught so far, measured after each change. These are live numbers from this page.</p>
+  <div class="figs" id="figs"></div>
+  <p class="measuring" id="measuring" role="status" hidden></p>
+  <div class="memgrid">
+    <div class="chartbox">
+      <svg id="chart" role="img" aria-label="Accuracy after each version"></svg>
+      <div class="legend"><span class="lo">omnilearn</span><span class="lr">Network with saved drawings</span><span class="lp">Ordinary network</span></div>
+    </div>
+    <div class="maps">
+      <div><div class="mapt">omnilearn, each lesson after each version</div><div class="hm" id="hmOmni"></div></div>
+      <div><div class="mapt maptsel"><span id="hmRivalName">Network with saved drawings, same quiz</span></div><div class="hm" id="hmPlain"></div><div class="seg mini mapseg" role="group" aria-label="Which network to show"><button class="btn on" type="button" id="mapReplay" aria-pressed="true">Saved drawings</button><button class="btn" type="button" id="mapPlain" aria-pressed="false">Ordinary</button></div></div>
+      <p class="note">Rows are lessons in the order taught, columns are versions. Solid colour means it still knows the lesson. A small dip in an omnilearn row comes from a new look-alike lesson arriving, not from forgetting: adding a lesson never changes an old summary or expert.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band longband" id="long" aria-labelledby="hLong" hidden>
+  <h2 id="hLong">The long tests</h2>
+  <p class="sub">Too long to run in a page, so these ran overnight on a computer, with the same kind of learner. The scores are on held-out drawings.</p>
+  <div class="lhead">
+    <div>
+      <h3>60 lessons, 300 kinds of doodle</h3>
+      <p class="lead" id="longLead"></p>
+    </div>
+    <div class="seg" role="group" aria-label="How the lessons were grouped">
+      <button class="btn on" type="button" id="gLook" aria-pressed="true">Look-alike lessons</button>
+      <button class="btn" type="button" id="gRand" aria-pressed="false">Random lessons</button>
+    </div>
+  </div>
+  <div class="chartbox"><svg id="longChart" role="img" aria-label="Accuracy after each of 60 lessons"></svg></div>
+  <p class="note" id="longNote"></p>
+  <h3 class="skh">Four very different skills, one after another</h3>
+  <p class="lead" id="skLead"></p>
+  <div class="skgrid">
+    <div class="bars" id="skBars"></div>
+    <div class="bars" id="skPer"></div>
+  </div>
+  <p class="foot" id="longFoot">Seed 0, held-out drawings. A check over 5 seeds is in progress.</p>
+</section>
+
+<section class="band verband" id="versions" aria-labelledby="hVer">
+  <div class="shead">
+    <div>
+      <h2 id="hVer">Versions</h2>
+      <p class="sub">Every change makes a new version. Nothing already learned is overwritten, and forgetting is exact.</p>
+    </div>
+    <div class="sact"><button class="btn" id="resetBtn" type="button">Start over</button></div>
+  </div>
+  <div class="vers" id="vers"></div>
+</section>
+
+<section class="band how" aria-labelledby="hHow">
+  <h2 id="hHow">How it works</h2>
+  <div class="howgrid">
+    <p><b>A frozen base.</b> A small residual network (776,000 weights) turns a drawing into 128 numbers. It was trained once on 45 other kinds of doodle, none of them in the lessons, seeing about 1.5 million drawings, with an extra training layer that was then thrown away. It never changes.</p>
+    <p><b>A summary per thing, an expert per lesson.</b> Each lesson keeps, for every thing in it, the average and spread of its drawings (a bell-shaped summary, in a square-root space). It also trains one small expert network that tells that lesson's things apart, then freezes it. Then the drawings are thrown away.</p>
+    <p><b>Nothing gets overwritten.</b> The answer weighs how well a drawing fits each summary with what that lesson's expert says. A new lesson only adds summaries and an expert, so old ones never change, and forgetting one thing deletes its summary exactly. Per-thing bell-shaped summaries are a known method (FeCAM, 2023). A closed-form memory (RanPAC, 2023) runs beside it for comparison.</p>
+    <p><b>A fair rival.</b> The network with saved drawings keeps 60 real drawings of every thing, about as much memory as omnilearn's summaries and experts take, and practises on them with each new lesson. The ordinary network keeps nothing, which is why it forgets.</p>
+  </div>
+  <div class="live">
+    <p><b>Worked out ahead of time.</b> Only the frozen base network, and its 128 numbers for each of the 16,200 built-in drawings, so the page doesn't have to run the base on all of them when it opens.</p>
+    <p><b>Trained live, in your browser.</b> Every lesson's summaries and expert, including the three it starts with, your own drawings and corrections, the two networks beside it, and every quiz score on this page.</p>
+  </div>
+  <p class="foot" id="foot">Drawings are real Quick, Draw! doodles (Google, CC BY 4.0).</p>
+</section>
+</main>
+
+<div class="sheet" id="pick" hidden role="dialog" aria-modal="true" aria-labelledby="pickT">
+  <div class="sbox">
+    <div class="sh"><h3 id="pickT">What is it?</h3><button class="x" id="pickX" type="button" aria-label="Close">Close</button></div>
+    <p class="sub">It learns from this one drawing right away, plus a few gentle variations of it.</p>
+    <label class="field"><span>Find a thing it knows</span><input id="pickQ" type="search" autocomplete="off"></label>
+    <div class="chips" id="pickList"></div>
+    <div class="newthing">
+      <label class="field"><span>Or teach it something new</span><input id="pickNew" type="text" maxlength="24" placeholder="for example, smiley"></label>
+      <button class="btn primary" id="pickNewGo" type="button">Teach it</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="own" hidden role="dialog" aria-modal="true" aria-labelledby="ownT">
+  <div class="sbox wide">
+    <div class="sh"><h3 id="ownT">Make your own lesson</h3><button class="x" id="ownX" type="button" aria-label="Close">Close</button></div>
+    <p class="sub">Name up to five things and draw each one a few times. Three drawings each is plenty. It learns them in one step, next to everything else.</p>
+    <label class="field"><span>Lesson name</span><input id="ownName" type="text" maxlength="28" placeholder="My drawings"></label>
+    <div class="ownwork">
+      <div class="ownpad">
+        <div class="pad small"><canvas id="opad" aria-label="Drawing pad for your lesson"></canvas></div>
+        <div class="tools"><button class="btn" id="oclear" type="button">Clear</button><button class="btn primary" id="oadd" type="button">Add drawing</button></div>
+        <p class="hint" id="ohint">Pick a thing on the right, then draw it here.</p>
+      </div>
+      <div class="things" id="things"></div>
+    </div>
+    <div class="sfoot"><span id="ownStatus"></span><button class="btn primary" id="ownGo" type="button" disabled>Teach this lesson</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="engine.js"></script>
+<script src="core.js"></script>
+<script src="host.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

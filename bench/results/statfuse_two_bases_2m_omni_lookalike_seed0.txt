@@ -1,0 +1,8 @@
+lookalike {"lesson": 1, "acc": 0.924, "acc_first_lesson": 0.924, "learn_s": 1.6863, "router_acc": 1.0, "saved_rows": 0, "summary_floats": 54736, "drawings_equivalent": 450.4, "params": 33541}
+lookalike {"lesson": 5, "acc": 0.8, "acc_first_lesson": 0.8447, "learn_s": 0.4553, "router_acc": 0.8939, "saved_rows": 0, "summary_floats": 142096, "drawings_equivalent": 1580.6, "params": 167705}
+lookalike {"lesson": 10, "acc": 0.7934, "acc_first_lesson": 0.8247, "learn_s": 0.4943, "router_acc": 0.8835, "saved_rows": 0, "summary_floats": 251296, "drawings_equivalent": 2993.4, "params": 335410}
+lookalike {"lesson": 20, "acc": 0.7484, "acc_first_lesson": 0.7793, "learn_s": 0.4841, "router_acc": 0.817, "saved_rows": 0, "summary_floats": 469696, "drawings_equivalent": 5819.0, "params": 670820}
+lookalike {"lesson": 30, "acc": 0.7174, "acc_first_lesson": 0.756, "learn_s": 0.4768, "router_acc": 0.7756, "saved_rows": 0, "summary_floats": 688096, "drawings_equivalent": 8644.5, "params": 1006230}
+lookalike {"lesson": 40, "acc": 0.6816, "acc_first_lesson": 0.7347, "learn_s": 0.4898, "router_acc": 0.7332, "saved_rows": 0, "summary_floats": 906496, "drawings_equivalent": 11470.1, "params": 1341640}
+lookalike {"lesson": 50, "acc": 0.6556, "acc_first_lesson": 0.7107, "learn_s": 0.4846, "router_acc": 0.7038, "saved_rows": 0, "summary_floats": 1124896, "drawings_equivalent": 14295.6, "params": 1677050}
+lookalike {"lesson": 60, "acc": 0.6283, "acc_first_lesson": 0.7033, "learn_s": 0.4825, "router_acc": 0.6787, "saved_rows": 0, "summary_floats": 1343296, "drawings_equivalent": 17121.2, "params": 2012460}
