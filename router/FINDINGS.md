@@ -13,7 +13,37 @@ All numbers: seed 0, the shared lessons (60 x 5 categories, `shared/bench.py`), 
 category taught so far, run on CPU tonight. Single seed, so differences under about 1 point are noise. The Gaussian
 head's shrinkage (1e-3) was picked on test rows in one few-shot run (`exp7.py`), not on the validation split.
 
-## Best results (shared bench.py, seed 0, 0 saved drawings)
+## Update ~12:10 UTC: combined with the mechanisms stream (read this first)
+
+The mechanisms stream's learner (`mechanisms/statfuse.py`: one compact Gaussian per category in square-root space +
+the frozen lesson experts) beats every router here at a fraction of the memory. Run tonight on the shared bench, test
+rows, seed 0, through the wrapper `sf_pre.py` (statfuse unchanged, predict returns class ids):
+
+| Base read-out | Learner | Stored, drawings' worth per category | Look-alike 10 / 30 / 60 (router at 60) | Random 10 / 30 / 60 (router at 60) |
+|---|---|---|---|---|
+| **base v1_mlp_2m (128, base stream's newest)** | **Gaussians + experts** | **28.8** | **77.6 / 69.8 / 60.1 (65.1)** | **77.5 / 66.1 / 59.7 (60.1)** |
+| base v1b (128) | Gaussians + experts | 28.8 | 77.3 / 68.7 / 58.8 (63.9) | 76.7 / 64.8 / 58.3 (58.8) |
+| v1 multi + v1b multi, sqrt, PCA to 256 | Gaussians + experts | ~51 | – / – / 57.8 (63.3) | – / – / 57.2 (57.7) |
+| v1 multi + v1b multi, sqrt, PCA to 128 | Gaussians + experts | 28.8 | 73.2 / 64.3 / 54.4 (59.9) | 73.5 / 60.9 / 54.0 (54.5) |
+| v1 multi + v1b multi (1280) | my Gaussian head on random features, D=4096 | 168 (257 counting the random layer and second base) | 78.2 / 68.3 / 58.0 (64.4) | 78.0 / 65.1 / 58.0 (58.6) |
+| base v1_mlp_2m (128) | my Gaussian head on random features, D=4096 | 168 | 77.5 / 68.1 / 57.7 (64.2) | 77.9 / 65.1 / 57.7 (58.3) |
+
+What this means:
+- **Recommended for the system: base v1_mlp_2m + compact Gaussians + experts: 60.1% at lesson 60, router 65.1%, no
+  drawings kept, 28.8 drawings' worth per category.** The current system was 38.9% (router 42.8%) with 20 saved
+  drawings per category; the retrain-everything network 50.4%.
+- My two-base richer read-out does not help inside the Gaussian learner (57.8% at best, more memory). It only helped
+  random-feature heads on the old base v1, whose last layer had collapsed; the projector bases fixed that.
+- My 58.0% result costs far more memory: a 4096 x 4096 symmetric sum (8.39M numbers) + 4096 per category (1.23M) =
+  9.62M numbers = 49,100 drawings' worth = **164 per category**; with the seeded random layer counted (1280 x 4096 =
+  5.24M) and the second base's 240k weights, 257 per category. In the browser it would also run two bases per drawing
+  (about 2 x 40-66 ms) and a 4096 Cholesky solve per lesson (tens of seconds in plain JS). At equal memory the compact
+  Gaussians win by several points.
+- Shrinkage, redone on validation rows only (learn rows 0-1099, score 1100-1199, look-alike, mean of lessons 10/30/60,
+  `val_lda.py`): flat between 1e-4 and 3e-3 (68.59 vs 68.56), 1e-4 picked. Test with 1e-4: 57.96% at lesson 60,
+  same as before (58.0%).
+
+## Router-stream results before the combination (shared bench.py, seed 0, 0 saved drawings)
 
 | Read-out | Head | Numbers kept | Look-alike 10 / 30 / 60 (router at 60) | Random 10 / 30 / 60 (router at 60) |
 |---|---|---|---|---|
@@ -159,7 +189,8 @@ about 1.6 points over 1024.
 
 ## Files
 
-- `stats_lda.py`: the Gaussian head (best), same interface and sums. Knobs `SL_D`, `SL_SHRINK`.
+- `sf_pre.py`: wrapper running the mechanisms stream's statfuse on the shared bench (PRE=0 unchanged; PRE=1 skips the sqrt for pre-transformed features). `pca_feats.py`, `multinorm.py`: two-base sqrt+PCA features. `val_lda.py`: shrinkage on validation rows.
+- `stats_lda.py`: the Gaussian head on random features, same interface and sums. Knobs `SL_D`, `SL_SHRINK`.
 - `stats_router.py`: drop-in learner for `shared/bench.py` (`make(n, dim)`, learn / predict / route / memory_report,
   plus `combine()` for expert scores). Knobs: `SR_D`, `SR_LAM`, `SR_TAU`.
 - `featx.py`: writes the multi read-out (`feats_multi.pt`, {category: (1500, 640)}). For the browser engine: the read-out is
