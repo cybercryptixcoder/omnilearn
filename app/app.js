@@ -143,9 +143,9 @@ function applyState(st, entry) {
   prevMem = S && S.memory ? S.memory : null; S = st;
   for (const l of S.lessons) { colorOf(l.name); for (const lb of l.labels) labelLesson.set(lb, l.name); }
   renderHeader(entry); renderShelf(); renderMemPic(entry); renderMemory(); renderVersions(); if (insideOpen) renderInside(insideOpen);
-  requestSee();
+  requestSee(); if (entry && !entry.light) save();
 }
-function save() { try { localStorage.setItem(LOG_KEY, JSON.stringify({ log, tally, colors: [...lessonColor] })); } catch (e) { } }
+function save() { try { localStorage.setItem(LOG_KEY, JSON.stringify({ log, tally, colors: [...lessonColor], history: S ? S.history : [] })); } catch (e) { } }
 
 /* ---------- header ---------- */
 function renderHeader(entry) {
@@ -212,7 +212,7 @@ function renderTrace(r) {
     setAnswer(null); return;
   }
   const lp = new Map(r.lessons.map(x => [x.lesson, x.p])), top = r.predict[0], win = top.lesson;
-  const narrow = innerWidth < 720, maxRows = narrow ? 5 : 12;
+  const narrow = innerWidth < 720, maxRows = narrow ? 5 : 7;
   let shown = S.lessons;
   let others = [];
   if (S.lessons.length > maxRows) {
@@ -226,7 +226,7 @@ function renderTrace(r) {
     if (on) {
       const cs = l.labels.map(lb => [lb, byLabel.get(lb) || 0]).sort((a, b) => b[1] - a[1]);
       inner += `<div class="cats">${cs.map(([lb, v], i) => `<div class="cat ${i ? "" : "top"}"><span class="n">${esc(lb)}</span><span class="b"><i style="width:${Math.min(100, v * 100)}%"></i></span><span class="v">${pct(v)}</span></div>`).join("")}</div>`;
-    } else inner += `<span class="verdict">${p < .03 ? "not this one" : "maybe"}</span>`;
+    } else inner += `<span class="verdict">${p >= .15 ? "close second" : p < .02 ? "not this one" : ""}</span>`;
     return `<div class="row ${on ? "on" : ""}" style="--c:${c};--on:${onColor(c)}"><div class="track"><div class="fill" style="width:${Math.max(.5, p * 100)}%"></div></div><div class="pct">${pct(p)}</div><div class="drawer">${inner}</div></div>`;
   }).join("");
   if (others.length) { const p = others.reduce((a, l) => a + (lp.get(l.name) || 0), 0);
@@ -247,7 +247,7 @@ function setAnswer(r) {
   const top = r.predict[0], c = colorOf(top.lesson);
   ans.classList.remove("idle"); ans.style.setProperty("--c", c); ans.style.setProperty("--on", onColor(c));
   if (w.textContent !== top.label) { w.textContent = top.label; ans.classList.remove("pop"); void ans.offsetWidth; ans.classList.add("pop"); }
-  w.className = "word" + (top.label.length > 9 ? " long" : "");
+  w.className = "word"; requestAnimationFrame(() => { fit(w, innerWidth < 720 ? 54 : 66, 22); fit($("plainWord"), 38, 18); });
   const p0 = r.plain[0];
   $("plainWord").textContent = p0 ? p0.label : "…";
   if (r.qi && r.qi === quizItem) {
@@ -263,6 +263,7 @@ function setAnswer(r) {
     $("fb").hidden = !pad.strokes.length;
   }
 }
+function fit(el, max, min) { el.style.fontSize = max + "px"; let s = max; while (s > min && el.scrollWidth > el.clientWidth + 1) { s -= 2; el.style.fontSize = s + "px"; } }
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const a = w => (/^[aeiou]/i.test(w) ? "an " : "a ") + w;
 function renderScore() {
@@ -307,17 +308,17 @@ function renderShelf() {
 function tile(name, labels, c, taughtL, pack, queued) {
   const idx = pack ? pack.index + 1 : "";
   const isCur = current && current.name === name;
-  if (isCur) return `<div class="tile learning" style="--c:${c}"><div class="tn">${esc(name)}</div><div class="tl">Learning now. ${current.kind === "custom" ? "Your drawings" : "150 drawings of each thing"} go into memory, then they're thrown away.</div><div class="tab"></div></div>`;
+  if (isCur) return `<div class="tile learning" data-name="${esc(name)}" style="--c:${c}"><div class="tn">${esc(name)}</div><div class="tl">Learning now. ${current.kind === "custom" ? "Your drawings" : "150 drawings of each thing"} go into memory, then they're thrown away.</div><div class="tab"></div></div>`;
   if (!taughtL) {
     const q = queued.has(name);
-    return `<div class="tile ${q ? "queued" : ""}" style="--c:${c}"><div class="tn">${esc(name)}</div><span class="tno">${idx}</span><div class="tl">${labels.map(esc).join(", ")}</div>${q ? `<div class="tl">Waiting its turn</div><div class="tab"></div>` : `<button class="btn go" type="button" data-teach="${pack ? pack.index : ""}">Teach ${esc(name)}</button>`}</div>`;
+    return `<div class="tile ${q ? "queued" : ""}" data-name="${esc(name)}" style="--c:${c}"><div class="tn">${esc(name)}</div><span class="tno">${idx}</span><div class="tl">${labels.map(esc).join(", ")}</div>${q ? `<div class="tl">Waiting its turn</div><div class="tab"></div>` : `<button class="btn go" type="button" data-teach="${pack ? pack.index : ""}" aria-label="Teach ${esc(name)}">Teach</button>`}</div>`;
   }
   const on = onColor(c), r = lessonAcc(name), first = taughtL.labels[0];
   let dd = "";
   if (pack) { const ci = pack.ids[pack.labels.indexOf(first)]; if (ci != null) dd = doodleURL("t" + ci, thumbImg(ci, 0), 124, on); }
   else { const d = ownDrawings.get(first); if (d) dd = doodleURL("o" + first, d, 124, on); }
   const acc = r ? `<div class="acc">${pct(r.omni)}</div><div class="accl">on its quiz now. Plain network: ${pct(r.plain)}</div>`
-    : `<div class="acc">–</div><div class="accl">Your own drawings have no quiz set. Draw one to test it.</div>`;
+    : `<div class="accl" style="margin-top:auto">Your own drawings have no quiz set. Draw one on the pad to test it.</div>`;
   return `<div class="tile taught" style="--c:${c};--on:${on}"><button class="open" type="button" data-open="${esc(name)}" aria-label="Look inside ${esc(name)}"></button><div class="tn">${esc(name)}</div><span class="tno">${idx}</span>${dd ? `<img class="doodle" src="${dd}" alt="">` : ""}<span class="frz">${lockSvg}kept since v${taughtL.taughtAt}</span>${acc}</div>`;
 }
 function renderInside(name) {
@@ -379,7 +380,7 @@ function renderMaps() {
   for (const [id, key] of [["hmOmni", "omni"], ["hmPlain", "plain"]]) {
     $(id).innerHTML = order.map(ln => {
       const c = colorOf(ln);
-      return `<div class="hr" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${H.map(h => { const x = h.lessons.find(y => y.lesson === ln);
+      return `<div class="hr" style="grid-template-columns:repeat(${cols},minmax(0,${cols < 8 ? 48 : 60}px))">${H.map(h => { const x = h.lessons.find(y => y.lesson === ln);
         if (!x) return `<div class="hc"></div>`; const v = x[key];
         return `<div class="hc f" style="--c:${c};--a:${v.toFixed(3)};--txt:${v > .55 ? onColor(c) : "var(--ink)"}" title="${esc(ln)} after v${h.v}: ${pct(v)}">${showNum ? Math.round(v * 100) : ""}</div>`; }).join("")}</div>`;
     }).join("");
@@ -410,20 +411,26 @@ async function run() {
   while (jobs.length) {
     const j = jobs.shift(); current = j; renderShelf();
     if (!j.quiet) toast(j.kind === "pack" ? `Learning ${j.name}…` : j.kind === "custom" ? `Learning your lesson ${j.name}…` : j.kind === "forget" ? `Forgetting ${j.label}…` : `Learning from your drawing…`, j.color);
+    busyMemory(j); flyIn(j);
     await sleep(30);
     try {
       let res;
-      if (j.kind === "pack") res = await call("teachPack", j.index);
-      else if (j.kind === "custom") res = await call("teachCustom", j.name, j.items);
-      else if (j.kind === "correct") res = await call("correct", j.label, j.lesson, j.strokes, j.isNew);
-      else if (j.kind === "forget") res = await call("forget", j.label);
+      const light = !!j.replay;
+      if (j.kind === "pack") res = await call("teachPack", j.index, light);
+      else if (j.kind === "custom") res = await call("teachCustom", j.name, j.items, light);
+      else if (j.kind === "correct") res = await call("correct", j.label, j.lesson, j.strokes, j.isNew, light);
+      else if (j.kind === "forget") res = await call("forget", j.label, light);
+      else if (j.kind === "restore") res = { state: await call("restoreHistory", j.history), entry: null };
       if (j.kind === "forget" && res.ok) forgotten.add(j.label);
       if (j.kind === "pack") for (const lb of PACKS[j.index].labels) forgotten.delete(lb);
-      if (!j.replay) { log.push(j.logItem); save(); }
-      current = null; applyState(res.state, res.entry);
+      if (!j.replay && !j.noLog) { log.push(j.logItem); }
+      current = null; busyMemory(null);
+      if (j.replay && jobs.length && jobs[0].replay) { S = res.state; for (const l of S.lessons) { colorOf(l.name); for (const lb of l.labels) labelLesson.set(lb, l.name); } renderHeader(); renderShelf(); $("vinfo").innerHTML = `Picking up where you left off<br>${jobs.length} change${jobs.length > 1 ? "s" : ""} to go`; continue; }
+      applyState(res.state, res.entry);
       if (!j.quiet && res.entry) toast(doneText(j, res.entry), colorOf(res.entry.lesson || ""));
+      if (j.kind === "restore") save();
       if (j.after) j.after(res);
-    } catch (e) { console.error(e); current = null; toast("That didn't work: " + e.message); renderShelf(); }
+    } catch (e) { console.error(e); current = null; busyMemory(null); toast("That didn't work: " + e.message); renderShelf(); }
   }
   running = false; current = null; renderShelf();
 }
@@ -436,6 +443,35 @@ function doneText(j, e) {
 }
 function teachPack(i, opt = {}) { const p = PACKS[i]; if (!p || jobs.find(j => j.name === p.name) || (current && current.name === p.name) || S.lessons.find(l => l.name === p.name && l.labels.length === p.labels.length)) return;
   enqueue({ kind: "pack", index: i, name: p.name, color: colorOf(p.name), logItem: { t: "pack", i }, ...opt }); }
+
+/* ---------- learning motion ---------- */
+function busyMemory(j) {
+  const st = $("vMem").closest(".stage");
+  if (!j) { st.classList.remove("busy"); return; }
+  st.style.setProperty("--c", j.color || colorOf(j.name)); st.classList.add("busy");
+  $("memNote").textContent = j.kind === "forget" ? `Subtracting ${j.label} from memory…` : `Writing ${j.kind === "correct" ? "your drawing" : j.name} into memory…`;
+}
+function flyIn(j) {
+  if (j.quiet || matchMedia("(prefers-reduced-motion: reduce)").matches || j.kind === "forget") return;
+  const target = $("vMem").getBoundingClientRect(); if (!target.width) return;
+  let srcs = [];
+  if (j.kind === "pack") { const p = PACKS[j.index], c = onColor(colorOf(p.name)) === "#ffffff" ? colorOf(p.name) : "#151515";
+    p.ids.forEach((ci, k) => { for (let t = 0; t < 3; t++) srcs.push(doodleURL("t" + ci + "k" + t, thumbImg(ci, t), 68, colorOf(p.name))); }); }
+  else if (j.kind === "custom") j.items.forEach(it => it.drawings.forEach(d => { const im = OmniEngine.rasterize(d); if (im) srcs.push(doodleCanvas(im, 68, colorOf(j.name)).toDataURL()); }));
+  else if (j.kind === "correct") { const im = OmniEngine.rasterize(j.strokes); if (im) srcs = Array(6).fill(doodleCanvas(im, 68, colorOf(j.lesson)).toDataURL()); }
+  const tileEl = [...document.querySelectorAll(".tile[data-name]")].find(t => t.dataset.name === j.name);
+  const from = j.kind === "correct" ? $("pad").getBoundingClientRect() : tileEl ? tileEl.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight, width: 0, height: 0 };
+  srcs.slice(0, 18).forEach((src, i) => {
+    const im = new Image(); im.src = src; im.className = "fly"; im.alt = "";
+    const x0 = from.left + from.width * (.2 + .6 * Math.random()) - 24, y0 = from.top + from.height * (.2 + .6 * Math.random()) - 24;
+    const x1 = target.left + target.width * (.1 + .3 * Math.random()) - 24, y1 = target.top + target.height * (.2 + .6 * Math.random()) - 24;
+    im.style.left = x0 + "px"; im.style.top = y0 + "px"; document.body.appendChild(im);
+    const an = im.animate([{ transform: "translate(0,0) scale(.6) rotate(0deg)", opacity: 0 }, { opacity: 1, offset: .18 },
+      { transform: `translate(${(x1 - x0) * .5}px,${(y1 - y0) * .5 - 60}px) scale(1) rotate(${(Math.random() - .5) * 30}deg)`, opacity: 1, offset: .55 },
+      { transform: `translate(${x1 - x0}px,${y1 - y0}px) scale(.25)`, opacity: 0 }], { duration: 1100, delay: i * 55, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    an.onfinish = () => im.remove();
+  });
+}
 
 /* ---------- toast ---------- */
 let tt = 0;
@@ -567,14 +603,22 @@ async function boot() {
     let saved = null; try { saved = JSON.parse(localStorage.getItem(LOG_KEY) || "null"); } catch (e) { }
     if (saved && saved.log && saved.log.length) {
       for (const [k, v] of saved.colors || []) if (!PACKS.find(p => p.name === k)) lessonColor.set(k, v);
-      Object.assign(tally, saved.tally || {}); renderScore(); log = saved.log.slice();
-      toast(`Picking up where you left off: replaying ${log.length} change${log.length > 1 ? "s" : ""}.`);
-      for (const it of saved.log) {
-        if (it.t === "pack") enqueue({ kind: "pack", index: it.i, name: PACKS[it.i].name, color: colorOf(PACKS[it.i].name), replay: true, quiet: true });
-        else if (it.t === "custom") { for (const x of it.items) { const im = OmniEngine.rasterize(x.drawings[0]); if (im) ownDrawings.set(x.label, im); } enqueue({ kind: "custom", name: it.name, items: it.items, replay: true, quiet: true }); }
-        else if (it.t === "correct") { if (it.isNew) { const im = OmniEngine.rasterize(it.strokes); if (im) ownDrawings.set(it.label, im); } enqueue({ kind: "correct", name: it.lesson, label: it.label, lesson: it.lesson, strokes: it.strokes, isNew: it.isNew, replay: true, quiet: true }); }
-        else if (it.t === "forget") enqueue({ kind: "forget", name: "forget:" + it.label, label: it.label, replay: true, quiet: true });
-      }
+      const n = saved.log.length, lastV = saved.history && saved.history.length ? saved.history[saved.history.length - 1].v : n;
+      $("resumeText").textContent = `Last time you got to version ${lastV}, with ${n} change${n > 1 ? "s" : ""}. Picking up replays them here, which takes about ${Math.max(2, Math.round(n * 1.5))} seconds.`;
+      $("resume").hidden = false;
+      const choice = await new Promise(res => { $("resumeYes").onclick = () => res(true); $("resumeNo").onclick = () => res(false); });
+      $("resume").hidden = true;
+      if (choice) {
+        Object.assign(tally, saved.tally || {}); renderScore(); log = saved.log.slice();
+        toast(`Replaying ${n} change${n > 1 ? "s" : ""}. You can draw while it catches up.`);
+        for (const it of saved.log) {
+          if (it.t === "pack") enqueue({ kind: "pack", index: it.i, name: PACKS[it.i].name, color: colorOf(PACKS[it.i].name), replay: true, quiet: true });
+          else if (it.t === "custom") { for (const x of it.items) { const im = OmniEngine.rasterize(x.drawings[0]); if (im) ownDrawings.set(x.label, im); } enqueue({ kind: "custom", name: it.name, items: it.items, replay: true, quiet: true }); }
+          else if (it.t === "correct") { if (it.isNew) { const im = OmniEngine.rasterize(it.strokes); if (im) ownDrawings.set(it.label, im); } enqueue({ kind: "correct", name: it.lesson, label: it.label, lesson: it.lesson, strokes: it.strokes, isNew: it.isNew, replay: true, quiet: true }); }
+          else if (it.t === "forget") { forgotten.add(it.label); enqueue({ kind: "forget", name: "forget:" + it.label, label: it.label, replay: true, quiet: true }); }
+        }
+        enqueue({ kind: "restore", name: "restore", history: saved.history || [], replay: false, quiet: true, noLog: true });
+      } else { log = []; save(); toast("Teaching its first three lessons, live in your browser."); for (const i of OPENING) teachPack(i, { quiet: true }); }
     } else {
       toast("Teaching its first three lessons, live in your browser.");
       for (const i of OPENING) teachPack(i, { quiet: true });

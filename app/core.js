@@ -32,8 +32,9 @@
       const sl = {}; for (const [k, v] of slots) { let mx = 0; for (const x of v) mx = Math.max(mx, Math.abs(x)); sl[k] = Array.from(v, x => mx ? x / mx : 0); }
       return { g, d, slots: sl };
     }
-    function snapshot(kind, info) {
+    function snapshot(kind, info, light) {
       version++;
+      if (light) { const entry = { v: version, kind, ...info, t: Date.now(), overall: { omni: 0, plain: 0, n: 0 }, lessons: [], stats: E.stats(), light: true }; history.push(entry); return entry; }
       const q = E.quiz(), merged = new Map();
       for (const r of q.lessons) { const m = merged.get(r.lesson) || { lesson: r.lesson, omni: 0, plain: 0, n: 0 };
         m.omni += r.omni * r.n; m.plain += r.plain * r.n; m.n += r.n; merged.set(r.lesson, m); }
@@ -62,40 +63,41 @@
         E = await OE.load(data, opt || {}); D = E.D; BS = D / VB; gpic = new Float64Array(VB * VB); delta = new Float64Array(VB * VB);
         return { D, packs: E.packs.map(p => ({ name: p.name, labels: p.labels })) };
       },
-      async teachPack(i) { delta.fill(0);
+      async teachPack(i, light) { delta.fill(0);
         const p = E.packs[i], t0 = Date.now();
         const l = await E.teachPack(i);
         p.labels.forEach((lb, j) => track(lb, p.teachFeats[j], 150 / p.teachFeats[j].length));
-        return { entry: snapshot("pack", { lesson: p.name, labels: p.labels.slice(), drawings: l.examples, ms: Date.now() - t0, parts: l.ms }), state: state() };
+        return { entry: snapshot("pack", { lesson: p.name, labels: p.labels.slice(), drawings: l.examples, ms: Date.now() - t0, parts: l.ms }, light), state: state() };
       },
       // items: [{label, drawings: [strokes, ...]}]; each drawing also adds gentle variations
-      async teachCustom(name, items) { delta.fill(0);
+      async teachCustom(name, items, light) { delta.fill(0);
         const t0 = Date.now(), rec = [];
         const its = items.map(it => { const fs = []; for (const s of it.drawings) for (const v of E.drawingFeatures(s, true)) fs.push(v.f); rec.push({ label: it.label, feats: fs }); return { label: it.label, feats: fs }; });
         const l = await E.teach(name, its, { source: "custom" });
         for (const r of rec) { track(r.label, r.feats, 150 / r.feats.length); custom.set(r.label, { feats: r.feats, w: 150 / r.feats.length }); }
-        return { entry: snapshot("custom", { lesson: name, labels: items.map(i => i.label), drawings: items.reduce((a, i) => a + i.drawings.length, 0), ms: Date.now() - t0, parts: l.ms }), state: state() };
+        return { entry: snapshot("custom", { lesson: name, labels: items.map(i => i.label), drawings: items.reduce((a, i) => a + i.drawings.length, 0), ms: Date.now() - t0, parts: l.ms }, light), state: state() };
       },
       // one drawing corrected by the person: added to that category with a modest weight
-      async correct(label, lesson, strokes, isNew) { delta.fill(0);
+      async correct(label, lesson, strokes, isNew, light) { delta.fill(0);
         const t0 = Date.now(), fs = E.drawingFeatures(strokes, true).map(v => v.f), weight = isNew ? 1 : 0.25;
         const l = await E.teach(lesson, [{ label, feats: fs }], { source: isNew ? "custom" : "correction", weight, plainSteps: 60 });
         track(label, fs, 150 / fs.length * weight);
         if (isNew) custom.set(label, { feats: fs, w: 150 / fs.length });
-        return { entry: snapshot("correct", { lesson, labels: [label], drawings: 1, isNew, ms: Date.now() - t0, parts: l.ms }), state: state() };
+        return { entry: snapshot("correct", { lesson, labels: [label], drawings: 1, isNew, ms: Date.now() - t0, parts: l.ms }, light), state: state() };
       },
-      async forget(label) { delta.fill(0);
+      async forget(label, light) { delta.fill(0);
         const t0 = Date.now(); let ok = false, lesson = null;
         const cls = E.classes().find(c => c.label === label); if (cls) lesson = cls.lesson;
         const p = E.packs.find(p => p.labels.includes(label));
         if (p) { ok = E.forgetPackLabel(label); if (ok) track(label, p.teachFeats[p.labels.indexOf(label)], -150 / p.teachFeats[0].length); }
         else if (custom.has(label)) { const c = custom.get(label); ok = E.forget(label, c.feats); if (ok) track(label, c.feats, -c.w); custom.delete(label); }
         if (ok) slots.delete(label);
-        return { ok, entry: ok ? snapshot("forget", { lesson, labels: [label], ms: Date.now() - t0 }) : null, state: state() };
+        return { ok, entry: ok ? snapshot("forget", { lesson, labels: [label], ms: Date.now() - t0 }, light) : null, state: state() };
       },
       seeStrokes(strokes) { const img = E.rasterize(strokes); if (!img) return { empty: true }; const r = see(E.features(img)); r.img = Array.from(img); return r; },
       seeQuiz(pi, j, k) { return see(E.packs[pi].quizFeats[j][k]); },
       quizFull() { return E.quiz(); },
+      restoreHistory(h) { if (Array.isArray(h) && h.length && h[h.length - 1].v === version) history = h; return state(); },
       state() { return state(); },
       reset() { E.reset(); gpic.fill(0); delta.fill(0); slots.clear(); custom.clear(); history = []; version = 0; return state(); }
     };
