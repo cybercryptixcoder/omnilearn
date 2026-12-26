@@ -14,21 +14,27 @@ with its own harness (paired seeds, harness-measured memory, leak checks); its f
 
 | Method | Look-alike @30 | Look-alike @60 | Random @60 | Memory (drawings/category) |
 |---|---|---|---|---|
-| **omnilearn: per-category Gaussians + frozen lesson experts, newest base** | **68.3 ± 4.7** | **60.1 ± 0.1** | **59.7** | **29**, no drawings kept |
-| Network trained on 44 saved drawings per category (same memory), newest base | 57.2 ± 5.4 | 48.1 ± 0.3 | – | 31 |
-| Old experts + router on 44 saved drawings per category, newest base | 60.1 | 48.8 | – | 47 |
-| Closed-form memory (random features D=2048 + ridge), newest base | 64.6 ± 5.2 | 53.8 | 53.8 | 97 |
-| One network retrained on every drawing at once, newest base (ceiling, breaks the rules) | 70.8 | **61.6** | – | 797 (keeps everything) |
+| **omnilearn: per-category Gaussians + frozen lesson experts, residual base (final)** | **72.2** | **63.4** | **62.9** | **29**, no drawings kept |
+| One network retrained on every drawing at once, residual base (ceiling, breaks the rules) | – | 66.0 | 66.0 | keeps everything |
+| omnilearn, v1-size base (same cost as the first base) | 68.3 ± 4.7 | 60.1 ± 0.1 | 59.7 | 29 |
+| Network trained on 44 saved drawings per category (same memory), v1-size base | 57.2 ± 5.4 | 48.1 ± 0.3 | – | 31 |
+| Old experts + router on 44 saved drawings per category, v1-size base | 60.1 | 48.8 | – | 47 |
+| Closed-form memory (random features D=2048 + ridge), v1-size base | 64.6 ± 5.2 | 53.8 | 53.8 | 97 |
+| Retrained on everything, v1-size base (tuned ceiling) | 70.8 | 61.6 | – | 797 (keeps everything) |
 | First base: omnilearn | 63.3 ± 5.0 | 54.4 ± 0.1 | 54.0 | 29 |
 | First base: old system (experts + router, 20 saved/category), the starting point tonight | 50.7 ± 5.2 | 40.3 ± 0.7 | 34.1 ± 0.4 | 32 |
 | First base: retrained on everything (tuned ceiling) | 64.9 ± 2.6 | 55.8 ± 0.2 | 55.8 | 797 |
 
+Residual-base rows: seed 0, my runs, eval stream's multi-seed check pending at the time of writing. Other rows: eval
+stream's verified means (± = 95% interval over seeds).
+
 What it says:
 - Under the rules (data thrown away after each lesson, fixed cost per update), omnilearn is **1.5 points under retraining
-  on everything** at lesson 60, while keeping no drawings and about 29 drawings' worth of numbers per category.
+  on everything** on the v1-size base and **2.6 points under** on the residual base at lesson 60, while keeping no
+  drawings and about 29 drawings' worth of numbers per category. A stronger base helps both, retraining slightly more.
 - At the **same memory**, keeping saved drawings instead gives 48.1%: summaries plus experts beat replay by 12 points.
-- From the starting point tonight (40.3% / 34.1%), lesson 60 accuracy rose by 20-26 points. About 6 points came from the
-  stronger base, the rest from replacing the retrained router with per-category Gaussians.
+- From the starting point tonight (40.3% / 34.1%), lesson 60 accuracy rose by 23-29 points: about 14 from replacing the
+  retrained router with per-category Gaussians, about 9 from the stronger base.
 - It does not beat retraining on everything. The closed-form memory exactly equals training its own head on everything,
   but that head is weaker than a trained network.
 
@@ -39,8 +45,9 @@ Seed-0 curves for the final learner (look-alike): 91.9, 78.7, 77.6, 72.7, 69.8, 
 
 | Method | After all four skills | Per skill |
 |---|---|---|
-| **omnilearn (final learner, newest base, no examples kept)** | **92.2%** | 98.3 / 85.9 / 94.0 / 76.0 |
-| One network retrained on all four at once, same features (breaks the rules) | 93.0% | 98.4 / 87.8 / 94.3 / 78.7 |
+| **omnilearn (final learner, residual base, no examples kept)** | **92.7%** | 98.8 / 86.0 / 94.6 / 81.3 |
+| One network retrained on all four at once, same features (breaks the rules) | 93.2% | 98.4 / 87.9 / 94.3 / 80.7 |
+| omnilearn on the v1-size base / its ceiling | 92.2% / 93.0% | |
 | Closed-form memory on a richer read-out (640 numbers, D=4096), previous base | 93.3% | its own ceiling: 93.3% |
 | Old system (experts + router, 20 saved per category), first base | 84.0% | 94.5 / 76.0 / 84.1 / 59.7 |
 | Ordinary network, newest skill only | 3.5% | forgets everything older |
@@ -54,14 +61,14 @@ drawings each), run with Node on the page's own code (`node app/test_engine.js`)
 
 | After packs | 1 | 3 | 6 | 12 | 18 (90 categories) |
 |---|---|---|---|---|---|
-| omnilearn (Gaussians + experts) | 69.3 | 66.4 | 72.8 | 75.4 | **74.5** |
-| Network with 60 saved drawings per category (same memory, ~61 drawings' worth) | 64.7 | 62.4 | 67.7 | 65.2 | 65.6 |
-| Ordinary network (newest lesson only) | 64.7 | 25.6 | 20.6 | 10.6 | 7.0 |
+| omnilearn (Gaussians + experts, residual base) | 69.3 | 70.0 | 78.2 | 80.0 | **78.9** |
+| Network with 60 saved drawings per category (same memory: 5,400 vs 5,468 drawings' worth) | 64.7 | 67.8 | 73.9 | 72.5 | 70.0 |
+| Ordinary network (newest lesson only) | 63.3 | 27.6 | 20.9 | 11.6 | 7.8 |
 
 Teaching five new shapes from 5 of your own (synthetic, hand-wobbled) drawings each: all recognised on fresh drawings,
-pack accuracy unchanged (74.5 -> 74.5). Caveat: the app's regularisation and confidence settings were picked on these
+pack accuracy unchanged (78.9 -> 78.9). Caveat: the app's regularisation and confidence settings were picked on these
 same quiz drawings, so app numbers are slightly optimistic; the benchmark above is the clean comparison.
-About 1-2 s per lesson in the browser, 2 ms per answer, 40-50 ms per drawing for the base.
+About 2 s per lesson in the browser, 2 ms per answer once the base has read the drawing, 90-140 ms per drawing for the residual base (Node, laptop CPU).
 
 ## What else was tried tonight
 
@@ -74,6 +81,7 @@ About 1-2 s per lesson in the browser, 2 ms per answer, 40-50 ms per drawing for
 | Ridge memory added on top of Gaussians + experts | no gain |
 | Base that keeps adapting, with its statistics carried along (mechanisms stream) | +1.3 at lesson 30, transport error grows |
 | Flip averaging at quiz time | +0.4 to +0.9 |
+| Two bases side by side (v1-size + Omniglot base), Gaussians + experts | 62.8%, but its own ceiling is 65.2%; dropped |
 
 ## Known methods, honestly
 
