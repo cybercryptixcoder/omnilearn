@@ -13,7 +13,7 @@ const gens={
 };
 (async()=>{
  for(const variations of [false,true]){
-  const E=await OE.load(window.OMNI_DATA);for(let i=0;i<18;i++)await E.teachPack(i);const before=E.quiz().overall.omni;
+  const E=await OE.load(window.OMNI_DATA,{head:process.env.HEAD||"gauss"});for(let i=0;i<18;i++)await E.teachPack(i);const before=E.quiz().overall.omni;
   for(const [name,g] of Object.entries(gens)){const feats=[];for(let k=0;k<5;k++)for(const v of E.drawingFeatures(g(),variations))feats.push(v.f);await E.teach("My drawings",[{label:name,feats}]);}
   let ok=0,n=0;const conf={};for(const [name,g] of Object.entries(gens))for(let k=0;k<20;k++){const p=E.predict(E.drawingFeatures(g())[0].f,1)[0];n++;if(p.label===name)ok++;else conf[name+"->"+p.label]=(conf[name+"->"+p.label]||0)+1}
   const after=E.quiz().overall.omni;

@@ -58,7 +58,7 @@ for kind in (["lookalike", "random"] if a.groups == "both" else [a.groups]):
         if t + 1 in CHECK:
             Xe = torch.cat(Xte[:hi]); Ye = torch.arange(hi).repeat_interleave(NTE)
             with torch.no_grad():
-                p = L.predict(Xe); ok = (p == Ye).float()
+                p = L.predict(Xe); p = p.argmax(1) if p.dim() == 2 else p; ok = (p == Ye).float()
                 r = {"lesson": t + 1, "acc": ok.mean().item(), "acc_first_lesson": ok[:P * NTE].mean().item(), "learn_s": dt}
                 if hasattr(L, "route"): r["router_acc"] = (L.route(Xe) == Ye // P).float().mean().item()
             r.update(L.memory_report()); rows.append(r)

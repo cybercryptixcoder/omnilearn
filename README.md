@@ -1,33 +1,57 @@
-# omnilearn: continual learning with frozen experts and a retrained router
+# omnilearn: a model that keeps learning new things without forgetting
 
-A small working system that learns new skills one lesson at a time without forgetting old ones,
-and three proofs of concept that show it, built to run on an ordinary computer's processor.
+omnilearn learns doodles one lesson at a time. Each lesson teaches it a few new kinds of drawing. It never keeps the
+drawings, it never overwrites what it learned before, and every lesson costs the same no matter how many came before.
+Everything runs on an ordinary processor, and the app runs it entirely in your browser.
 
-## The idea
+**The app** (`app/` here, published privately as a claude.ai page by the design stream): draw, teach any of 18 lesson
+packs, teach your own things from a few of your own drawings, quiz it, watch an ordinary network forget beside it,
+and forget a single thing exactly.
 
-- A **shared base** network, trained once and then frozen, turns every input into 128 numbers that describe it.
-- Each new **lesson** is a group of related categories (for example animals: cat, dog, horse, cow, pig).
-- For each lesson, a new small **expert** learns to tell that lesson's categories apart, using all of the lesson's
-  examples. It can also answer "not one of mine". Then it is frozen and never trained again.
-- After each lesson the examples are thrown away except a few **saved examples** per category.
-- A small **router** is retrained from scratch on the saved examples of every lesson so far. It learns only
-  *which lesson* an input belongs to. The expert for that lesson names the category.
-- The final answer weighs the router's belief in each lesson by that lesson's expert's belief in each category,
-  so if the top expert says "not one of mine", the next lesson's expert can win.
+## How it works
 
-Every update costs the same: one new expert and one router, each trained for a fixed number of steps.
+```
+drawing (28x28) -> frozen base network -> 128 numbers
+                     |
+                     +-> one compact bell-shaped summary per category (average + main spreads, square-root space)
+                     |     "which category explains this drawing best?"
+                     +-> one small frozen expert network per lesson
+                           "which of my lesson's categories is it?"
+                     answer = 0.5 x log p(category | summaries) + 2 x log p(category | its lesson's expert)
+```
 
-## The three proofs of concept
+- **Frozen base.** A small convolutional network (4 layers, 240k weights) trained once on 45 kinds of doodle that never
+  appear in a lesson (30,000 drawings each, with an extra projection layer during training that is then thrown away).
+- **Per-category summaries.** For each category: its average and its 16 strongest directions of variation, in a square-root
+  space where the base's numbers look bell-shaped; all other directions borrow a spread pooled over all categories.
+  Adding a category never changes another one; forgetting one deletes its summary exactly. (Known family: FeCAM, 2023.)
+- **Lesson experts.** Your original idea, kept: each lesson trains one small network on its own drawings, then freezes it.
+- **What is kept after a lesson:** the summaries and the experts, about the size of 29 drawings per category. No drawings.
 
-| | What it is | Where |
-|---|---|---|
-| 1 | **Live doodle demo.** Teach 8 themed lessons of 5 doodle categories to a plain network and to this system side by side, quiz both, draw your own doodle and see each system's answer. Everything trains in the browser. | `demo/index.html` |
-| 2 | **60 lessons in a row.** 300 Quick, Draw! categories as 60 lessons of 5, grouped two ways (look-alike and random), against a plain network, a plain network practising on the same saved drawings, a network trained only on the saved drawings, and one big model trained on everything (the ceiling). | `src/long_run.py` |
-| 3 | **Four very different skills.** Handwritten digits, clothing photos, doodles and spoken digits (as spectrograms), one after another, same comparisons. | `src/skills.py` |
+A second learner runs beside it for comparison: random features plus a closed-form ridge "memory" (one Gram matrix and one
+sum per category), which is exactly what training that head on every drawing at once would give (RanPAC 2023, ACIL 2022).
 
-Results are in `RESULTS.md` and `results/*.json`.
+## Results (real runs, Dec 26 2026; details and caveats in `RESULTS.md`)
 
-## Setup
+| Test | omnilearn now | Old system (experts + retrained router) | Retrain everything at once (breaks the rules) |
+|---|---|---|---|
+| 60 lessons, 300 doodle categories, look-alike groups, after lesson 60 | **58.8%**, no drawings kept | 39.9%, 20 saved drawings per category | 61.6% |
+| same, random groups | **58.3%** | 33.3% | 61.6% |
+| Four very different skills (digits, clothing photos, doodles, spoken digits) | **93.3%** | 84.0% | 93.3% |
+| In the browser: 18 packs, 90 categories, 150 teaching drawings each | **73.1%** (ordinary network 6.6%) | – | – |
+
+## Repository
+
+- `app/engine.js` the browser engine (base runner for any conv base, both heads, ordinary network for comparison,
+  drawing rasterizer); `app/export_app.py`, `app/export_graph.py` build `app/app_data.js`; `node app/test_engine.js`,
+  `node app/test_fewshot.js` check it.
+- `bench/bench.py` the shared scorer used by every stream tonight; `bench/analytic_rf.py` the closed-form reference;
+  `mechanisms/statfuse.py` the final learner (`SF_NORM_PATH` = the base's feature normalisation).
+- `src/` data download, base v1 training, the old proofs, `proof3_final.py`, `multi_feats.py`, `big_ceiling.py`.
+- `experiments/` things tried tonight that did not make the final system (Omniglot base, ...), `bench/negative/`.
+- `results/omnilearn_results.json` numbers for the app's charts.
+
+## Setup (data and the first base)
 
 CPU only. Python 3.11+.
 
@@ -56,19 +80,5 @@ cd ../../src && python3 skills_data.py && python3 skills.py --k 20 --export
 Demo files: `python3 export_demo.py` (writes `demo/data.js`), `python3 skills.py --export` (writes `demo/skills.js`),
 `python3 build_results.py` (writes `demo/results.json`). Open `demo/index.html` through any static web server.
 
-## Files
-
-- `src/common.py`: data loading and the shared base network (4 convolution layers, 128 outputs, ~240k weights)
-- `src/download.py`: fetches part of each Quick, Draw! category with HTTP range requests; fixes the 45/300 base/lesson split (`data/split.json`)
-- `src/train_base.py`, `src/feat_norm.py`: the shared base
-- `src/long_run.py`, `src/long_run_parts.py`: proof 2 and the training helpers
-- `src/skills_data.py`, `src/skills.py`: proof 3
-- `src/export_demo.py`, `src/build_results.py`: files for the demo page
-- `demo/model.js`: the base and small networks in plain JavaScript, with Adam training
-- `demo/index.html`: the demo page
-
-## Environment notes
-
-- Network: PyPI, GitHub (including releases and raw files) and Google Cloud Storage are reachable.
-  download.pytorch.org, huggingface.co and www.cs.toronto.edu (CIFAR-100) are blocked in the build environment.
-- `data/` and `weights/` are not committed. Logs are not committed; result JSON files are.
+The stronger base was trained by the night's base stream (branch `night/base` / folder `base/` of the shared notes);
+its weights load as `src/common.py` `Base`. Data and weights are not committed.
