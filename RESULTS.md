@@ -18,6 +18,20 @@ All numbers are accuracy on held-out test drawings of every category taught so f
 
 Cost per new lesson stays flat (one expert of ~17k weights and one router, fixed training steps).
 
+### Saved drawings per category, after lesson 30 (150 categories)
+
+| Groups | Saved | Plain practising on saved | Saved only | Experts + router, "not one of mine" | Router | Told the right lesson | Big model |
+|---|---|---|---|---|---|---|---|
+| Look-alike | 5 | 24.6% | 30.4% | **39.4%** | 41.9% | 83.6% | 59.2% |
+| Look-alike | 20 | 42.2% | 46.5% | **52.1%** | 57.0% | 83.9% | 62.4% |
+| Look-alike | 100 | 50.8% | 50.2% | **51.2%** | 54.9% | 83.6% | 59.2% |
+| Random | 5 | 22.0% | **31.9%** | 31.5% | 28.3% | 91.5% | 58.9% |
+| Random | 20 | 36.1% | **44.3%** | 42.6% | 39.1% | 91.6% | 59.1% |
+| Random | 100 | 47.8% | **50.3%** | 47.5% | 43.8% | 91.5% | 58.9% |
+
+The fewer drawings are saved, the bigger the lead over the plain network practising on them. The router trains for a
+fixed number of steps, so 100 saved drawings did not help it more than 20 did.
+
 ## Proof 3: four skills (digits, clothing, doodles, spoken digits), 10 categories each
 
 Average over the four skills after all four lessons:
