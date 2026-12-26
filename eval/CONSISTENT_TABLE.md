@@ -21,6 +21,6 @@ Mean over runs (seeds x groupings run), 95% interval over seeds. Memory = every 
 | **-- newest base v1_mlp_2m (same size and cost as v1) --** | | | | | | | |
 | Big network retrained on everything (ceiling) | 70.8 | 61.6 | – | – | 1 | 797 | keeps more training rows than allowed |
 | Statistics head, D=2048 | 64.6 ± 5.2 | 53.8 ± 0.0 | 64.7 ± 4.7 | 53.8 ± 0.0 | 6 | 97 | none |
-| Network trained on 44 saved drawings/cat (= memory of Gaussians + experts) | – | – | – | – | 0 | – | none |
-| Experts + router on 44 saved drawings/cat | – | – | – | – | 0 | – | none |
+| Network trained on 44 saved drawings/cat (= memory of Gaussians + experts) | 57.2 ± 5.4 | 48.1 ± 0.3 | – | – | 3 | 31 | none |
+| Experts + router on 44 saved drawings/cat | 60.1 | 48.8 | – | – | 1 | 47 | none |
 | Gaussians + experts | 68.3 ± 4.7 | 60.1 ± 0.1 | 68.2 ± 4.5 | 59.7 ± 0.0 | 6 | 29 | none |

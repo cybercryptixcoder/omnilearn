@@ -14,6 +14,11 @@ The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_
   holding 29 drawings' worth per category. Replay at the same memory: 42.5% (network on 44 saved feature rows/cat) and
   43.4% (the Dec 26 experts + router on 44 saved/cat). **+11 points at equal memory.** It sits 1.4 points under the
   properly trained retrain-everything ceiling (55.8%), not above it.
+- **Best verified number tonight: Gaussians + experts on the newest base, 60.1% (look-alike) / 59.7% (random) at
+  lesson 60**, 3 seeds each, 60.5% on validation rows, same 29 drawings' worth per category. Replay with the same
+  memory on that base: 48.1% (network on 44 saved rows/cat) and 48.8% (Dec 26 experts + router). Ceiling on that base
+  (network retrained on everything, seed 0): 61.6%. So it is within 1.5 points of retraining on everything while
+  keeping no drawings.
 - **The old ceiling (50.4%) was under-trained.** Trained wider and longer (picked on validation rows) the network
   retrained on everything reaches **55.8% ± 0.2** at lesson 60 (7 runs). Any claim "beats retraining on everything"
   that used 50.4% has to be restated against 55.8% on the same features.
@@ -86,6 +91,12 @@ The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_
   old 50.4%; their own end-to-end ceiling (55.5%) agrees with mine.
 - Known family (per-category Gaussians with shrinkage and power transform; spiked covariances), as their findings say.
   The fusion with frozen per-lesson experts and the compact version at this memory is the part measured here.
+
+### 6b. Gaussians + experts on the newest base (v1_mlp_2m). CONFIRMED, fair at equal memory
+- Rerun with `SF_NORM_PATH` set to that base's normalisation: **60.1% ± 0.1 look-alike, 59.7% random at lesson 60**
+  (3 seeds each); lesson 30: 68.3% / 68.2%. Validation rows (seed 0): 60.5%.
+- Equal memory on the same base: network on 44 saved rows/cat 48.1% (3 seeds), Dec 26 experts + router 48.8% (seed 0).
+- Ceiling on the same base (retrained on everything, 1024 wide, seed 0): 61.6%.
 
 ### 7. Landscape stream
 - Retracted its own "grow the features" wins after finding their stored generators were as big as the raw data. Its
