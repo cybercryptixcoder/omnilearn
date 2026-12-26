@@ -3,8 +3,8 @@
 drawings to name the lesson, final score = router probability x expert probability."""
 import torch
 from _parts import mlp, fit, freeze
-from _parts import env
-P, STEPS_EXPERT, STEPS_ROUTER = 5, env("REF_EXPERT_STEPS", 300), env("REF_ROUTER_STEPS", 400)
+from _parts import env, steps_for
+P, STEPS_EXPERT, STEPS_ROUTER = 5, env("REF_EXPERT_STEPS", 300), env("REF_ROUTER_STEPS", 0)
 class Ref:
     def __init__(s, n, dim): s.dim, s.experts, s.MX, s.MY = dim, [], None, None
     def learn(s, X, Y, lesson, saved):
@@ -15,7 +15,7 @@ class Ref:
         s.MX = X[saved] if s.MX is None else torch.cat([s.MX, X[saved]]); s.MY = Y[saved] if s.MY is None else torch.cat([s.MY, Y[saved]])
         s.ntask, s.dirty = lesson + 1, True
     def prepare(s):   # router is retrained from scratch after every lesson; train it only when scored (same result)
-        if s.dirty: s.router = freeze(fit(mlp(s.ntask, 256, s.dim), s.MX, s.MY // P, STEPS_ROUTER)); s.dirty = False
+        if s.dirty: s.router = freeze(fit(mlp(s.ntask, 256, s.dim), s.MX, s.MY // P, STEPS_ROUTER or steps_for(len(s.MX)))); s.dirty = False
     def route(s, X): return s.router(X).argmax(1)
     def predict(s, X):
         R = s.router(X).softmax(1); E = torch.stack([e(X).softmax(1)[:, :P] for e in s.experts], 1)

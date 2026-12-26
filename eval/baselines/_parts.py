@@ -17,3 +17,7 @@ def freeze(net):
     for q in net.parameters(): q.requires_grad_(False)
     return net
 def env(name, default): return type(default)(os.environ.get(name, default))
+def steps_for(rows, lo=400, hi=4000, epochs=25):
+    """Step rule for networks retrained from scratch on saved drawings, picked on the validation split:
+    about 25 passes over the rows, at least 400 and at most 4000 steps."""
+    return int(min(hi, max(lo, epochs * rows / BS)))

@@ -16,7 +16,8 @@ LEARNER INTERFACE (a .py file with make(n_classes_total, dim, **kw) -> object)
 
 PROTOCOL
     Data: 300 Quick, Draw! lesson categories (never among the base's 45), 1500 drawings each, frozen base v1 features
-          (or --feats file.pt: {category: (1500,dim) tensor}, already normalised, from a base trained ONLY on base cats).
+          (or --feats file.pt: {category: (1500,dim) tensor}, already normalised, from a base trained ONLY on base cats;
+          or raw 28x28 drawings as uint8 rows of 784 if the learner module sets RAW = True).
     Rows per category: 0-1099 train, 1100-1199 validation, 1200-1499 test.
           --split val  : learn on rows 0-1099, score on 1100-1199  (use this for ALL tuning)
           --split test : learn on rows 0-1199, score on 1200-1499  (final claims only; never tune on it)
@@ -47,7 +48,7 @@ D = "/mnt/project-files/cl-poc"
 EVAL = os.path.dirname(os.path.abspath(__file__))
 P, T_MAX = 5, 60
 SEEDS_ALL, KS_ALL, KINDS = [0, 1, 2, 3, 4], [0, 5, 20, 100], ["lookalike", "random"]
-BASELINES = ["plain", "plain_saved", "saved_only", "ref_experts", "big"]
+BASELINES = ["plain", "ncm", "slda", "plain_saved", "saved_only", "ref_experts", "big"]
 TCRIT = {1: 12.71, 2: 4.30, 3: 3.18, 4: 2.78, 5: 2.57, 6: 2.45, 7: 2.36, 8: 2.31, 9: 2.26}
 
 # ---------------- data ----------------
@@ -55,7 +56,9 @@ SPLIT = json.load(open(f"{D}/data/split.json")); ALLC = SPLIT["tasks"]
 _F = {}
 def feats(spec):
     if spec not in _F:
-        if spec == "base_v1":
+        if spec == "raw":      # 28x28 drawings as uint8 rows of 784, for learners that set RAW = True
+            _F[spec] = {c: torch.from_numpy(np.load(f"{D}/data/quickdraw/{c.replace(' ', '_')}.npy")[:1500].copy()) for c in ALLC}
+        elif spec == "base_v1":
             C = torch.load(f"{D}/data/task_feats.pt"); n = torch.load(f"{D}/weights/feat_norm.pt")
             _F[spec] = {c: ((C[c] - n["mean"]) / n["std"]).float().contiguous() for c in ALLC}
         else:
@@ -121,7 +124,7 @@ def row_keys(X, proj):
 def copied_rows(tensors, dim, keyset, proj):
     n = 0
     for t in tensors:
-        if t.dim() >= 2 and t.shape[-1] == dim and t.dtype in (torch.float32, torch.float64):
+        if t.dim() >= 2 and t.shape[-1] == dim and t.dtype in (torch.float32, torch.float64, torch.uint8, torch.float16):
             R = t.reshape(-1, dim).float().double()
             ks = np.round((R @ proj).numpy(), 6)
             n += sum(1 for v in ks.tolist() if v in keyset)
@@ -132,6 +135,14 @@ def load_learner(path):
     spec = importlib.util.spec_from_file_location(os.path.splitext(os.path.basename(path))[0], path)
     mod = importlib.util.module_from_spec(spec); sys.path.insert(0, os.path.dirname(os.path.abspath(path)))
     spec.loader.exec_module(mod); return mod
+
+_KIND = {}
+def k_independent(path):
+    """True if the learner never receives the saved-drawing positions (so k does not change it)."""
+    if path not in _KIND:
+        mod = load_learner(path); L = mod.make(10, 128)
+        _KIND[path] = len(inspect.signature(L.learn).parameters) < 4
+    return _KIND[path]
 
 def to_labels(p):
     p = torch.as_tensor(p)
@@ -146,6 +157,8 @@ def run_one(cfg):
     Xtr = [F[c][:ntr] for c in cats]; Xev = [F[c][ev] for c in cats]; dim = Xtr[0].shape[1]
     perms = [saved_perm(seed, c, ntr) for c in cats]
     mod = load_learner(path); sig = inspect.signature(mod.make).parameters
+    if getattr(mod, "RAW", False) and fspec != "raw":
+        fspec = cfg["feats"] = "raw"; F = feats("raw"); Xtr = [F[c][:ntr] for c in cats]; Xev = [F[c][ev] for c in cats]; dim = 784
     kw = {n: v for n, v in (("k", k), ("seed", seed)) if n in sig or any(p.kind == p.VAR_KEYWORD for p in sig.values())}
     L = mod.make(len(cats), dim, **kw)
     takes_saved = len(inspect.signature(L.learn).parameters) >= 4
@@ -239,22 +252,26 @@ def table(learner, fspec="base_v1", split="test", out=None):
     bases = {b: load_runs(os.path.join(EVAL, "baselines", b + ".py"), fspec, split) for b in BASELINES}
     lines = [f"# omnibench: {os.path.basename(learner)}  (split={split}, feats={os.path.basename(fspec)})", "",
              "Mean accuracy over seeds with 95% interval. Delta = paired difference vs that baseline on the same seeds.", "",
-             "| groups | saved/cat | lesson | seeds | this learner | plain | plain+saved | saved only | experts+router (repo) | big (ceiling) | delta vs best rule-abiding baseline |",
-             "|---|---|---|---|---|---|---|---|---|---|---|"]
+             ("This learner keeps no saved drawings; its one result is shown against every saved-drawing budget." if indep else ""), "",
+             "| groups | saved/cat | lesson | seeds | this learner | plain | class means | shared-covariance LDA | plain+saved | saved only | experts+router (repo) | big (ceiling) | delta vs best rule-abiding baseline |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     flags = set(); grp = {}
+    indep = k_independent(learner)
     for (kind, k, s, T), r in mine.items():
         flags |= set(r["flags"])
-        for row in r["rows"]: grp.setdefault((kind, k, row["lesson"]), {})[s] = (row, T)
+        for kk in (KS_ALL if indep else [k]):
+            for row in r["rows"]: grp.setdefault((kind, kk, row["lesson"]), {})[s] = (row, T)
     for (kind, k, les) in sorted(grp):
         d = grp[(kind, k, les)]; seeds = sorted(d)
         m, h = ci([d[s][0]["acc"] for s in seeds]); cells = []; best = None
         for b in BASELINES:
             vals = []
             for s in seeds:
-                bk = bases[b].get((kind, k, s, 60)) or bases[b].get((kind, k, s, d[s][1]))
+                kb = 0 if k_independent(os.path.join(EVAL, "baselines", b + ".py")) else k
+                bk = bases[b].get((kind, kb, s, 60)) or bases[b].get((kind, kb, s, d[s][1]))
                 row = next((x for x in bk["rows"] if x["lesson"] == les), None) if bk else None
                 if row: vals.append(row["acc"])
-            if len(vals) == len(seeds):
+            if vals and len(vals) == len(seeds):
                 bm, bh = ci(vals); cells.append(f"{100*bm:.1f}±{100*bh:.1f}")
                 if b != "big" and (best is None or bm > best[0]): best = (bm, vals, b)
             else: cells.append("–")
@@ -284,23 +301,30 @@ def main():
     ap.add_argument("learner", nargs="?"); ap.add_argument("--quick", action="store_true"); ap.add_argument("--full", action="store_true")
     ap.add_argument("--k", type=int, nargs="+"); ap.add_argument("--groups", nargs="+", choices=KINDS); ap.add_argument("--seeds", type=int, nargs="+")
     ap.add_argument("--lessons", type=int); ap.add_argument("--split", default="test", choices=["val", "test"])
-    ap.add_argument("--feats", default="base_v1"); ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--feats", default="base_v1", help="base_v1, raw (or set RAW = True in the learner), or a .pt file"); ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--baselines", action="store_true", help="run all baselines for the chosen grid")
+    ap.add_argument("--skip", nargs="*", default=[], help="baselines to leave out with --baselines")
     ap.add_argument("--table", action="store_true"); ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
     if a.full: ks, kinds, seeds, T = KS_ALL, KINDS, SEEDS_ALL, 60
     else: ks, kinds, seeds, T = [20], KINDS, [0, 1, 2], 30
     ks, kinds, seeds, T = a.k or ks, a.groups or kinds, a.seeds if a.seeds is not None else seeds, a.lessons or T
-    feats(a.feats); build_lessons()      # load once before forking
-    learners = [os.path.join(EVAL, "baselines", b + ".py") for b in BASELINES] if a.baselines else [os.path.abspath(a.learner)]
+    build_lessons()
+    if a.learner and getattr(load_learner(os.path.abspath(a.learner)), "RAW", False): a.feats = "raw"
+    feats(a.feats)                       # load once before forking
+    learners = [os.path.join(EVAL, "baselines", b + ".py") for b in BASELINES if b not in a.skip] if a.baselines else [os.path.abspath(a.learner)]
     if a.table:
         for l in learners: table(l, a.feats, a.split, os.path.join(out_dir(l, a.feats), f"TABLE_{a.split}.md"))
         return
-    cfgs = [dict(learner=l, kind=kd, k=k, seed=s, T=T, split=a.split, feats=a.feats, force=a.force)
-            for l in learners for kd in kinds for k in ks for s in seeds
-            if not (k == 0 and os.path.basename(l)[:-3] in ("saved_only", "ref_experts", "plain_saved"))]
+    cfgs = []
+    for l in learners:
+        indep = k_independent(l)       # never receives saved drawings: one run (k=0), compared with every budget
+        for kd in kinds:
+            for k in ([0] if indep else [k for k in ks if k > 0]):
+                for sd in seeds:
+                    cfgs.append(dict(learner=l, kind=kd, k=k, seed=sd, T=T, split=a.split, feats=a.feats, force=a.force))
     # longest jobs first
-    cfgs.sort(key=lambda c: (-c["k"], os.path.basename(c["learner"]) != "big.py"))
+    cfgs.sort(key=lambda c: ({0: 0, 20: 0, 5: 1, 100: 2}.get(c["k"], 3), c["seed"]))   # default budget first
     import multiprocessing as mp
     with mp.get_context("fork").Pool(a.workers) as pool: list(pool.imap_unordered(_work, cfgs))
     for l in learners:
