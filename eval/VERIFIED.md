@@ -127,6 +127,13 @@ The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_
   51.6% (+11.7), so the app's direction is right even if its rival is slightly smaller.
 - Integrator's ceiling on the residual features (66.0%) is higher than mine (64.6%); the verified table uses 66.0%.
 
+### 9. Four very different skills (digits, clothing, doodles, spoken digits), residual base + Gaussians + experts: 92.7%. CONFIRMED
+- Independent script `verify/skills_check.py` (features rebuilt from the residual base's weights, statfuse defaults,
+  one lesson of 10 categories per skill, the proof-3 test rows): 98.8 / 92.6 / 93.1 / **92.7%** after 1-4 skills;
+  per skill at the end 98.8 / 86.0 / 94.6 / 81.3. Nothing from earlier skills is lost.
+- Ceiling (network on all four skills' training rows): 92.6% in my run, 93.0-93.2% in the integrator's. So it matches
+  retraining on everything, within about half a point. No saved drawings; settings were picked on doodles, not here.
+
 ### 7. Landscape stream
 - Retracted its own "grow the features" wins after finding their stored generators were as big as the raw data. Its
   equal-memory table agrees with the checks here. Nothing left to verify as a win.
