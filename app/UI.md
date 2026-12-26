@@ -23,7 +23,7 @@ A single page that runs the real engine in the browser. Open `app/index.html` th
 |---|---|
 | `index.html`, `style.css` | Markup and styles. Fixed text lives in the HTML. |
 | `app.js` | The page: drawing pad, trace, shelf, charts, versions, sheets. |
-| `host.js` | Starts the engine in a Web Worker built as a blob (engine.js + core.js), so drawing stays smooth while it learns; falls back to running on the page. `?noworker` forces the fallback (local testing). |
+| `host.js` | Starts two Web Workers built as a blob (engine.js + core.js): a teacher that learns and answers drawings, and an examiner that repeats every change and runs the quiz for the charts. Falls back to one worker, then to the page. `?noworker` forces the page fallback (local testing). |
 | `core.js` | App layer over the engine: quiz history after each change (answering head and closed-form memory), numbers kept, own-lesson and correction teaching, exact forgetting of own drawings. |
 | `engine.js` | The engine, owned by the integrator; used as-is. |
 | `app_data.js` | Base weights, features and images (built by `export_app.py`). Loaded with `fetch` so the page can show download progress. |
@@ -34,6 +34,17 @@ A single page that runs the real engine in the browser. Open `app/index.html` th
 `lessonScores(f)`, `plainPredict(f, top)`, `quiz()`, `forget(label, feats)`, `forgetPackLabel(label)`, `reset()`,
 `features(px)`, `rasterize(strokes)`, `drawingFeatures(strokes, variations)`, `expand(f)`, `packs`, `lessons()`,
 `classes()`, `stats()`, `D`, `lambda`. A new engine with the same calls drops in by replacing `engine.js`.
+
+## Opening speed
+The page teaches Farm animals first and is ready to answer about 2 seconds after the data arrives (headless Chrome,
+local server). The other two opening lessons, "Teach all the rest" and a resumed session learn in the background and
+wait while someone is drawing, so answers come first. The quiz for each version runs on the examiner worker, so it
+never delays an answer; the charts show "Measuring" until it lands. `ui-test/speed.py` measures this.
+
+## What is worked out ahead of time
+Only the frozen base network and its 128 numbers for each built-in drawing (in `app_data.js`). Every lesson's
+summaries and expert, own drawings, corrections, the plain network and all quiz scores train in the browser.
+The page says this in its "How it works" section.
 
 ## Trace panels
 The pipeline shows what really answers: the frozen base (128 numbers for this drawing), the summaries (one cell per

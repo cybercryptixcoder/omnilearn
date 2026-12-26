@@ -12,7 +12,7 @@ const OWN_COLORS = ["#E0457B", "#1F9E89", "#B5651D", "#5B8DEF", "#9C6ADE", "#D9A
 const OPENING = [0, 4, 6];
 const LOG_KEY = "omnilearn.session.v1";
 
-let DATA, host, PACKS = [], S = null;
+let DATA, host, PACKS = [], S = null, EH = [], examChain = Promise.resolve(), examPending = 0;
 const lessonColor = new Map(), labelLesson = new Map(), forgotten = new Set(), ownDrawings = new Map();
 let jobs = [], running = false, current = null, mode = "draw", quizItem = null, lastSee = null, insideOpen = null;
 const tally = { n: 0, omni: 0, plain: 0 };
@@ -116,19 +116,36 @@ function Pad(cv, opt = {}) {
 }
 
 /* ---------- host ---------- */
-const call = (cmd, ...a) => host.call(cmd, ...a);
+const call = (cmd, ...a) => host.teacher.call(cmd, ...a);
+const exam = (cmd, ...a) => host.examiner.call(cmd, ...a);
+// the examiner repeats each change (unless it is the same worker) and then measures the quiz for the charts
+function examine(op, args, after) {
+  examPending++; renderMeasuring();
+  examChain = examChain.then(async () => {
+    try { if (!host.shared && op) await exam(op, ...args); const m = after === "restore" ? { history: await exam("restoreHistory", args.at(-1)).then(s => s.history), entry: null } : after === "light" ? null : await exam("measure");
+      if (m) { EH = m.history.filter(h => !h.light); onMeasured(m.entry); } }
+    catch (e) { console.error("examiner:", e); }
+    examPending--; renderMeasuring();
+  });
+}
+function onMeasured(entry) {
+  renderShelf(); renderMemory(); renderVersions(); if (insideOpen) renderInside(insideOpen); save();
+  if (entry && examPending <= 1 && entry.overall.n && (entry.kind === "pack" || entry.kind === "forget"))
+    toast(`After ${entry.kind === "forget" ? "forgetting " + entry.labels[0] : entry.lesson}: every lesson so far ${pct(entry.overall.omni)}, plain network ${pct(entry.overall.plain)}.`, colorOf(entry.lesson || ""));
+}
+function renderMeasuring() { const el = $("measuring"); if (el) el.hidden = !examPending, el.textContent = examPending ? `Measuring the quiz for the newest version${examPending > 1 ? `s (${examPending} to go)` : ""}…` : ""; }
 
 /* ---------- live seeing ---------- */
-let seeDirty = false, seeBusy = false, lastSeeAt = 0;
+let seeDirty = false, seeBusy = false, lastSeeAt = 0, lastInteract = 0;
 function requestSee() { seeDirty = true; pump(); }
 async function pump() {
   if (seeBusy || !seeDirty) return;
   const wait = 70 - (performance.now() - lastSeeAt); if (wait > 0) { setTimeout(pump, wait); return; }
-  seeDirty = false; seeBusy = true; lastSeeAt = performance.now();
+  seeDirty = false; seeBusy = true;
   try {
     let r; const qi = mode === "quiz" ? quizItem : null, ver = S ? S.version : 0;
-    if (qi) { r = await call("seeQuiz", qi.pi, qi.j, qi.k); r.img = qi.img; }
-    else if (pad.strokes.length) r = await call("seeStrokes", pad.strokes.map(s => s.slice()));
+    if (qi) { lastSeeAt = performance.now(); r = await call("seeQuiz", qi.pi, qi.j, qi.k); r.img = qi.img; }
+    else if (pad.strokes.length) { lastSeeAt = performance.now(); r = await call("seeStrokes", pad.strokes.map(s => s.slice())); }
     else r = { empty: true, blank: true };
     r.qi = qi;
     // drop a stale answer: the quiz doodle changed, or the drawing was cleared, while this one was being worked out
@@ -143,9 +160,9 @@ function applyState(st, entry) {
   S = st;
   for (const l of S.lessons) { colorOf(l.name); for (const lb of l.labels) labelLesson.set(lb, l.name); }
   renderHeader(entry); renderShelf(); flashSummaries(entry); renderMemory(); renderVersions(); if (insideOpen) renderInside(insideOpen);
-  requestSee(); if (entry && !entry.light) save();
+  requestSee(); if (entry) save();
 }
-function save() { try { localStorage.setItem(LOG_KEY, JSON.stringify({ log, tally, colors: [...lessonColor], history: S ? S.history : [] })); } catch (e) { } }
+function save() { try { localStorage.setItem(LOG_KEY, JSON.stringify({ log, tally, colors: [...lessonColor], history: EH })); } catch (e) { } }
 
 /* ---------- header ---------- */
 function renderHeader(entry) {
@@ -305,8 +322,7 @@ function leaveQuiz() { if (mode !== "quiz") return; mode = "draw"; quizItem = nu
 
 /* ---------- shelf ---------- */
 function lessonAcc(name) {
-  if (!S.history.length) return null;
-  for (let i = S.history.length - 1; i >= 0; i--) { const r = S.history[i].lessons.find(x => x.lesson === name); if (r) return r; }
+  for (let i = EH.length - 1; i >= 0; i--) { const r = EH[i].lessons.find(x => x.lesson === name); if (r) return r; }
   return null;
 }
 const lockSvg = `<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><rect x="1" y="6" width="10" height="8"/><path d="M3.2 6V4.2a2.8 2.8 0 0 1 5.6 0V6" fill="none"/></svg>`;
@@ -333,6 +349,7 @@ function tile(name, labels, c, taughtL, pack, queued) {
   if (pack) { const ci = pack.ids[pack.labels.indexOf(first)]; if (ci != null) dd = doodleURL("t" + ci, thumbImg(ci, 0), 124, on); }
   else { const d = ownDrawings.get(first); if (d) dd = doodleURL("o" + first, d, 124, on); }
   const acc = r ? `<div class="acc">${pct(r.omni)}</div><div class="accl">on its quiz now. Plain network: ${pct(r.plain)}</div>`
+    : pack ? `<div class="accl" style="margin-top:auto">Learned. Measuring its quiz…</div>`
     : `<div class="accl" style="margin-top:auto">Your own drawings have no quiz set. Draw one on the pad to test it.</div>`;
   return `<div class="tile taught" style="--c:${c};--on:${on}"><button class="open" type="button" data-open="${esc(name)}" aria-label="Look inside ${esc(name)}"></button><div class="tn">${esc(name)}</div><span class="tno">${idx}</span>${dd ? `<img class="doodle" src="${dd}" alt="">` : ""}<span class="frz">${lockSvg}kept since v${taughtL.taughtAt}</span>${acc}</div>`;
 }
@@ -354,7 +371,7 @@ function renderInside(name) {
 
 /* ---------- memory charts ---------- */
 function renderMemory() {
-  const H = S.history, last = H[H.length - 1];
+  const H = EH, last = H[H.length - 1];
   const figs = [];
   if (last && last.overall.n) {
     const firstL = H.find(h => h.kind === "pack");
@@ -369,7 +386,7 @@ function renderMemory() {
   drawChart(); renderMaps();
 }
 function drawChart() {
-  const svg = $("chart"), H = (S ? S.history : []).filter(h => h.overall.n);
+  const svg = $("chart"), H = EH.filter(h => h.overall.n);
   const W = svg.clientWidth || 600, Ht = 320, l = 42, r = 96, t = 14, b = 30;
   if (!H.length) { svg.innerHTML = `<text x="${l}" y="${Ht / 2}">Teach a lesson to start the chart.</text>`; return; }
   const n = H.length, X = i => l + (W - l - r) * (n === 1 ? .5 : i / (n - 1)), Y = v => t + (Ht - t - b) * (1 - v);
@@ -390,7 +407,7 @@ function drawChart() {
   svg.setAttribute("viewBox", `0 0 ${W} ${Ht}`); svg.innerHTML = s;
 }
 function renderMaps() {
-  const H = S.history.filter(h => h.lessons.length), order = [];
+  const H = EH.filter(h => h.lessons.length), order = [];
   for (const h of H) for (const x of h.lessons) if (!order.includes(x.lesson)) order.push(x.lesson);
   if (!H.length) { $("hmOmni").innerHTML = $("hmPlain").innerHTML = `<div class="empty">Fills in as you teach.</div>`; return; }
   const cols = H.length, showNum = cols <= 10 && innerWidth > 900;
@@ -406,7 +423,7 @@ function renderMaps() {
 
 /* ---------- versions ---------- */
 function renderVersions() {
-  const H = S.history;
+  const byV = new Map(EH.map(h => [h.v, h])), H = S.history.map(h => byV.get(h.v) || h);
   if (!H.length) { $("vers").innerHTML = `<div class="vempty">Version 0: the frozen base and expansion, nothing learned yet.</div>`; return; }
   $("vers").innerHTML = H.map((h, i) => {
     const c = colorOf(h.lesson || ""), lb = (h.labels || []).join(", ");
@@ -415,7 +432,7 @@ function renderVersions() {
     else if (h.kind === "custom") { t = `Taught your lesson ${h.lesson}`; d = `${h.drawings} of your drawings of ${lb}, plus variations. Took ${(h.ms / 1000).toFixed(1)} s.`; }
     else if (h.kind === "correct") { t = h.isNew ? `Learned something new: ${lb}` : `Learned from your drawing: ${lb}`; d = `One drawing plus seven gentle variations. Took ${(h.ms / 1000).toFixed(1)} s.`; }
     else { t = `Forgot ${lb} exactly`; d = `Its summary was deleted. Nothing else moved.`; }
-    const sc = h.overall.n ? `All lessons ${pct(h.overall.omni)}. Plain ${pct(h.overall.plain)}.` : "";
+    const sc = h.overall.n ? `All lessons ${pct(h.overall.omni)}. Plain ${pct(h.overall.plain)}.` : h.light && h.kind !== "correct" && h.kind !== "custom" ? "Measuring its quiz…" : "";
     return `<div class="ver ${h.kind === "forget" ? "forget" : ""}" style="--c:${c}"><div class="vn">v${h.v}${i === H.length - 1 ? `<span class="now">now</span>` : ""}</div><div class="vt">${esc(t)}</div><div class="vd">${esc(d)}</div><div class="vs">${esc(sc)}</div></div>`;
   }).join("");
   const v = $("vers"); requestAnimationFrame(() => v.scrollTo({ left: v.scrollWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
@@ -426,18 +443,17 @@ function enqueue(job, quiet) { jobs.push(job); renderShelf(); run(); }
 async function run() {
   if (running) return; running = true;
   while (jobs.length) {
+    if (jobs[0].background) while (performance.now() - lastInteract < 1500) await sleep(120); // let a person's drawing be answered first
     const j = jobs.shift(); current = j; renderShelf();
     if (!j.quiet) toast(j.kind === "pack" ? `Learning ${j.name}…` : j.kind === "custom" ? `Learning your lesson ${j.name}…` : j.kind === "forget" ? `Forgetting ${j.label}…` : `Learning from your drawing…`, j.color);
     busyMemory(j); flyIn(j);
     await sleep(30);
     try {
       let res;
-      const light = !!j.replay;
-      if (j.kind === "pack") res = await call("teachPack", j.index, light);
-      else if (j.kind === "custom") res = await call("teachCustom", j.name, j.items, light);
-      else if (j.kind === "correct") res = await call("correct", j.label, j.lesson, j.strokes, j.isNew, light);
-      else if (j.kind === "forget") res = await call("forget", j.label, light);
-      else if (j.kind === "restore") res = { state: await call("restoreHistory", j.history), entry: null };
+      const op = { pack: "teachPack", custom: "teachCustom", correct: "correct", forget: "forget" }[j.kind];
+      const args = j.kind === "pack" ? [j.index] : j.kind === "custom" ? [j.name, j.items] : j.kind === "correct" ? [j.label, j.lesson, j.strokes, j.isNew] : j.kind === "forget" ? [j.label] : [];
+      if (op) { res = await call(op, ...args, true); examine(op, [...args, true], j.replay ? "light" : "measure"); }
+      else if (j.kind === "restore") { res = { state: await call("restoreHistory", j.history), entry: null }; examine(null, [j.history], "restore"); }
       if (j.kind === "forget" && res.ok) forgotten.add(j.label);
       if (j.kind === "pack") for (const lb of PACKS[j.index].labels) forgotten.delete(lb);
       if (!j.replay && !j.noLog) { log.push(j.logItem); }
@@ -453,7 +469,7 @@ async function run() {
 }
 function doneText(j, e) {
   const s = (e.ms / 1000).toFixed(1);
-  if (j.kind === "pack") return `Learned ${j.name} in ${s} s. Every lesson so far: ${pct(e.overall.omni)}, plain network ${pct(e.overall.plain)}.`;
+  if (j.kind === "pack") return `Learned ${j.name} in ${s} s. Measuring its quiz now.`;
   if (j.kind === "custom") return `Learned your lesson ${j.name} in ${s} s. Draw one of them to test it.`;
   if (j.kind === "forget") return `Forgot ${j.label}. Everything else is untouched.`;
   return `Learned it in ${s} s. Look at the answer now.`;
@@ -555,11 +571,11 @@ let pad;
 function bind() {
   pad = Pad($("pad"), {
     onImageCleared: () => leaveQuiz(),
-    onChange: k => { if (k === "start") { leaveQuiz(); $("padEmpty").hidden = true; } requestSee(); }
+    onChange: k => { lastInteract = performance.now(); if (k === "start") { leaveQuiz(); $("padEmpty").hidden = true; } requestSee(); }
   });
   $("undo").onclick = () => { if (mode === "quiz") { pad.clear(); leaveQuiz(); } else pad.undo(); $("padEmpty").hidden = !!pad.strokes.length; requestSee(); };
   $("clear").onclick = () => { pad.clear(); leaveQuiz(); $("padEmpty").hidden = false; requestSee(); };
-  $("quizme").onclick = quizMe;
+  $("quizme").onclick = () => { lastInteract = performance.now(); quizMe(); };
   $("fbYes").onclick = () => { toast("Good. Nothing new to learn from that one."); $("fb").hidden = true; };
   $("fbNo").onclick = openPick;
   $("pickX").onclick = () => { $("pick").hidden = true; };
@@ -578,7 +594,7 @@ function bind() {
     const f = e.target.closest("[data-forget]"); if (f) { const lb = f.dataset.forget; f.disabled = true;
       enqueue({ kind: "forget", name: "forget:" + lb, label: lb, color: colorOf(labelLesson.get(lb) || ""), logItem: { t: "forget", label: lb } }); }
   };
-  $("teachRest").onclick = () => { for (const p of PACKS) if (!S.lessons.find(l => l.name === p.name)) teachPack(p.index, { quiet: false }); };
+  $("teachRest").onclick = () => { for (const p of PACKS) if (!S.lessons.find(l => l.name === p.name)) teachPack(p.index, { quiet: false, background: true }); };
   $("makeOwn").onclick = openOwn;
   $("ownX").onclick = () => { $("own").hidden = true; };
   $("oclear").onclick = () => opad.clear(); $("oadd").onclick = addDrawing; $("ownGo").onclick = teachOwn;
@@ -594,7 +610,7 @@ function bind() {
     const b = $("resetBtn");
     if (!armed) { armed = setTimeout(() => { armed = 0; b.textContent = "Start over"; }, 4000); b.textContent = "Yes, forget everything"; return; }
     clearTimeout(armed); armed = 0; b.textContent = "Start over"; jobs = [];
-    const st = await call("reset"); log = []; tally.n = tally.omni = tally.plain = 0; forgotten.clear(); renderScore(); save();
+    const st = await call("reset"); if (!host.shared) await exam("reset"); EH = []; log = []; tally.n = tally.omni = tally.plain = 0; forgotten.clear(); renderScore(); save();
     S = null; applyState(st, null); pad.clear(); leaveQuiz(); $("padEmpty").hidden = false; $("inside").hidden = true; insideOpen = null;
     toast("Started over. It knows nothing now.");
   };
@@ -605,6 +621,10 @@ function bind() {
 }
 
 /* ---------- boot ---------- */
+function openingLessons() {
+  toast("Teaching its first three lessons, live in your browser.");
+  OPENING.forEach((i, n) => teachPack(i, { quiet: true, background: n > 0, after: n ? null : () => { if (!pad.strokes.length && mode === "draw") quizMe(); } }));
+}
 async function boot() {
   try {
     DATA = await loadData();
@@ -613,7 +633,7 @@ async function boot() {
     PACKS.forEach((p, i) => lessonColor.set(p.name, PACK_COLORS[i % PACK_COLORS.length]));
     $("ltext").textContent = "Starting the networks";
     host = await OmniHost.start(DATA, { noWorker: /noworker/.test(location.search) });
-    window.__omni = { host, get S() { return S; }, get jobs() { return jobs; }, get running() { return running; }, get lastSee() { return lastSee; }, get mode() { return mode; }, tally };
+    window.__omni = { host, get EH() { return EH; }, get examPending() { return examPending; }, get S() { return S; }, get jobs() { return jobs; }, get running() { return running; }, get lastSee() { return lastSee; }, get mode() { return mode; }, tally };
     $("loading").hidden = true; $("app").hidden = false;
     bind();
     applyState(await call("state"), null);
@@ -629,18 +649,21 @@ async function boot() {
         Object.assign(tally, saved.tally || {}); renderScore(); log = saved.log.slice();
         toast(`Replaying ${n} change${n > 1 ? "s" : ""}. You can draw while it catches up.`);
         for (const it of saved.log) {
-          if (it.t === "pack") enqueue({ kind: "pack", index: it.i, name: PACKS[it.i].name, color: colorOf(PACKS[it.i].name), replay: true, quiet: true });
-          else if (it.t === "custom") { for (const x of it.items) { const im = OmniEngine.rasterize(x.drawings[0]); if (im) ownDrawings.set(x.label, im); } enqueue({ kind: "custom", name: it.name, items: it.items, replay: true, quiet: true }); }
-          else if (it.t === "correct") { if (it.isNew) { const im = OmniEngine.rasterize(it.strokes); if (im) ownDrawings.set(it.label, im); } enqueue({ kind: "correct", name: it.lesson, label: it.label, lesson: it.lesson, strokes: it.strokes, isNew: it.isNew, replay: true, quiet: true }); }
-          else if (it.t === "forget") { forgotten.add(it.label); enqueue({ kind: "forget", name: "forget:" + it.label, label: it.label, replay: true, quiet: true }); }
+          if (it.t === "pack") enqueue({ kind: "pack", index: it.i, name: PACKS[it.i].name, color: colorOf(PACKS[it.i].name), replay: true, quiet: true, background: true });
+          else if (it.t === "custom") { for (const x of it.items) { const im = OmniEngine.rasterize(x.drawings[0]); if (im) ownDrawings.set(x.label, im); } enqueue({ kind: "custom", name: it.name, items: it.items, replay: true, quiet: true, background: true }); }
+          else if (it.t === "correct") { if (it.isNew) { const im = OmniEngine.rasterize(it.strokes); if (im) ownDrawings.set(it.label, im); } enqueue({ kind: "correct", name: it.lesson, label: it.label, lesson: it.lesson, strokes: it.strokes, isNew: it.isNew, replay: true, quiet: true, background: true }); }
+          else if (it.t === "forget") { forgotten.add(it.label); enqueue({ kind: "forget", name: "forget:" + it.label, label: it.label, replay: true, quiet: true, background: true }); }
         }
         enqueue({ kind: "restore", name: "restore", history: saved.history || [], replay: false, quiet: true, noLog: true });
-      } else { log = []; save(); toast("Teaching its first three lessons, live in your browser."); for (const i of OPENING) teachPack(i, { quiet: true }); }
+      } else { log = []; save(); openingLessons(); }
     } else {
-      toast("Teaching its first three lessons, live in your browser.");
-      for (const i of OPENING) teachPack(i, { quiet: true });
+      openingLessons();
     }
-    const wait = setInterval(() => { if (!running && !jobs.length) { clearInterval(wait); if (S.lessons.length && !pad.strokes.length && mode === "draw") quizMe(); toast("Ready. Draw something, press Quiz me, or teach another lesson."); } }, 200);
+    let opened = false;
+    const wait = setInterval(() => {
+      if (!opened && S.lessons.length) { opened = true; toast(jobs.length || running ? "Ready to try. It keeps learning its first lessons in the background." : "Ready. Draw something, press Quiz me, or teach another lesson."); window.__omni.readyAt = performance.now(); }
+      if (opened && !running && !jobs.length) clearInterval(wait);
+    }, 100);
   } catch (e) {
     console.error(e); $("ltext").textContent = "Something went wrong while loading: " + e.message + ". Reload the page to try again.";
   }

@@ -21,15 +21,20 @@ self.onmessage = async e => { const { id, cmd, args } = e.data;
     const call = (cmd, ...args) => new Promise((res, rej) => { const id = ++n; wait.set(id, { res, rej }); w.postMessage({ id, cmd, args }); });
     return { mode: "worker", call, w };
   }
+  // Two workers when possible: a teacher that learns and answers drawings, and an examiner that repeats every change
+  // and runs the quiz for the charts. The quiz grows with every lesson, so keeping it off the teacher keeps answers quick.
   async function start(data, opt) {
+    const timeout = p => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("worker timeout")), 25000))]);
     if (typeof Worker !== "undefined" && !opt.noWorker) {
       try {
-        const h = worker(await workerSource());
-        const r = await Promise.race([h.call("load", data, opt.engine || {}), new Promise((_, rej) => setTimeout(() => rej(new Error("worker timeout")), 20000))]);
-        return { ...h, info: r };
+        const src = await workerSource(), t = worker(src);
+        let x = null; try { x = worker(src); } catch (e) { }
+        const [info] = await timeout(Promise.all([t.call("load", data, opt.engine || {}), x ? x.call("load", data, opt.engine || {}).catch(() => (x = null)) : null]));
+        return { mode: x ? "two workers" : "worker", teacher: t, examiner: x || t, shared: !x, info };
       } catch (e) { console.warn("worker unavailable, running on the page:", e.message); }
     }
-    const h = inline(); const r = await h.call("load", data, opt.engine || {}); return { ...h, info: r };
+    const h = inline(); const info = await h.call("load", data, opt.engine || {});
+    return { mode: "page", teacher: h, examiner: h, shared: true, info };
   }
   root.OmniHost = { start };
 })(window);

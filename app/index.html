@@ -110,6 +110,7 @@
   <h2 id="hMem">What it still remembers</h2>
   <p class="sub">Quiz score on held-out drawings of every lesson taught so far, measured after each change. These are live numbers from this page.</p>
   <div class="figs" id="figs"></div>
+  <p class="measuring" id="measuring" role="status" hidden></p>
   <div class="memgrid">
     <div class="chartbox">
       <svg id="chart" role="img" aria-label="Accuracy after each version"></svg>
@@ -141,7 +142,11 @@
     <p><b>A summary per thing, an expert per lesson.</b> Each lesson keeps, for every thing in it, the average and spread of its drawings (a bell-shaped summary, in a square-root space). It also trains one small expert network that tells that lesson's things apart, then freezes it. Then the drawings are thrown away.</p>
     <p><b>Nothing gets overwritten.</b> The answer weighs how well a drawing fits each summary with what that lesson's expert says. A new lesson only adds summaries and an expert, so old ones never change, and forgetting one thing deletes its summary exactly. Per-thing bell-shaped summaries are a known method (FeCAM, 2023). A closed-form memory (RanPAC, 2023) runs beside it for comparison.</p>
   </div>
-  <p class="foot" id="foot">Drawings are real Quick, Draw! doodles (Google, CC BY 4.0). Everything on this page trains and runs in your browser.</p>
+  <div class="live">
+    <p><b>Worked out ahead of time.</b> Only the frozen base network, and its 128 numbers for each of the 16,200 built-in drawings, so the page doesn't have to run the base on all of them when it opens.</p>
+    <p><b>Trained live, in your browser.</b> Every lesson's summaries and expert, including the three it starts with, your own drawings and corrections, the plain network beside it, and every quiz score on this page.</p>
+  </div>
+  <p class="foot" id="foot">Drawings are real Quick, Draw! doodles (Google, CC BY 4.0).</p>
 </section>
 </main>
 

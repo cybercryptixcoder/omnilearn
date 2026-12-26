@@ -8,8 +8,8 @@ tag = f"{W}"
 def ready(pg, n=None, timeout=60):
     t = time.time()
     while time.time() - t < timeout:
-        st = pg.evaluate("window.__omni ? {r: __omni.running, j: __omni.jobs.length, n: __omni.S ? __omni.S.lessons.length : -1} : null")
-        if st and not st["r"] and st["j"] == 0 and (n is None or st["n"] >= n): return st
+        st = pg.evaluate("window.__omni ? {r: __omni.running, j: __omni.jobs.length, e: __omni.examPending, n: __omni.S ? __omni.S.lessons.length : -1} : null")
+        if st and not st["r"] and st["j"] == 0 and not st.get("e") and (n is None or st["n"] >= n): return st
         pg.wait_for_timeout(200)
     raise Exception("not ready " + str(st))
 with sync_playwright() as p:
@@ -55,7 +55,7 @@ with sync_playwright() as p:
     # open inside + forget
     pg.locator("[data-open='Farm animals']").click(); pg.wait_for_timeout(300)
     pg.locator("[data-forget='pig']").click(); ready(pg, None); pg.wait_for_timeout(400)
-    print("versions:", pg.evaluate("__omni.S.history.map(h=>h.v+':'+h.kind+':'+(h.lesson||'')+':'+Math.round(h.overall.omni*100)+'/'+Math.round(h.overall.plain*100))"))
+    print("versions:", pg.evaluate("__omni.EH.map(h=>h.v+':'+h.kind+':'+(h.lesson||'')+':'+Math.round(h.overall.omni*100)+'/'+Math.round(h.overall.plain*100))"))
     pg.screenshot(path=f"{out}/{tag}-6-full.png", full_page=True)
     # make your own lesson
     pg.click("#makeOwn"); pg.wait_for_timeout(300)

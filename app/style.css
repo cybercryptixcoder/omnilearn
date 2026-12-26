@@ -299,3 +299,8 @@ h3{font-family:var(--display);font-weight:800;font-variation-settings:"wdth" 108
 @keyframes slide{from{background-position:0 0}to{background-position:22.6px 0}}
 .resume{display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;background:var(--ink);color:var(--paper);padding-block:16px;max-width:none}
 .resume>*{margin:0}.resume .btn{border-color:var(--paper)}.resume .btn.primary{background:var(--paper);color:var(--ink)}.resume .btn:not(.primary){background:transparent;color:var(--paper)}
+.measuring{font-size:14px;color:var(--ink2);margin:4px 0 0}
+.measuring::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;background:var(--ink);animation:blink 1s steps(2) infinite;vertical-align:-1px}
+@keyframes blink{50%{opacity:.15}}
+.live{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;margin-top:22px;border-top:1.5px solid var(--rule);padding-top:16px}
+.live p{font-size:15px;line-height:1.5;color:var(--ink2)}.live b{color:var(--ink)}

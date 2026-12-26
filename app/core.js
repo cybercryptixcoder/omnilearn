@@ -17,17 +17,19 @@
       let ex = 0; for (const s of ls.values()) if (s.size > 1) ex += 128 * 128 + 128 + 128 * s.size + s.size; // one small frozen network per lesson
       return { summaries: g, experts: ex, total: g + ex };
     }
-    function snapshot(kind, info, light) {
-      version++;
-      const st = E.stats();
-      if (light) { const entry = { v: version, kind, ...info, t: Date.now(), overall: { omni: 0, plain: 0, n: 0 }, lessons: [], stats: st, kept: kept(), light: true }; history.push(entry); return entry; }
+    function quizEntry() {
       const q = E.quiz(), merged = new Map();
       for (const r of q.lessons) { if (!visible(r.lesson)) continue;
         const m = merged.get(r.lesson) || { lesson: r.lesson, omni: 0, plain: 0, ridge: 0, n: 0 };
         m.omni += r.omni * r.n; m.plain += r.plain * r.n; m.ridge += (r.ridge || 0) * r.n; m.n += r.n; merged.set(r.lesson, m); }
       const lessons = [...merged.values()].map(m => ({ lesson: m.lesson, omni: m.omni / m.n, plain: m.plain / m.n, ridge: m.ridge / m.n, n: m.n }));
       const n = lessons.reduce((a, l) => a + l.n, 0), avg = k => n ? lessons.reduce((a, l) => a + l[k] * l.n, 0) / n : 0;
-      const entry = { v: version, kind, ...info, t: Date.now(), overall: { omni: avg("omni"), plain: avg("plain"), ridge: avg("ridge"), n }, lessons, stats: st, kept: kept() };
+      return { overall: { omni: avg("omni"), plain: avg("plain"), ridge: avg("ridge"), n }, lessons };
+    }
+    function snapshot(kind, info, light) {
+      version++;
+      const entry = { v: version, kind, ...info, t: Date.now(), stats: E.stats(), kept: kept(),
+        ...(light ? { overall: { omni: 0, plain: 0, n: 0 }, lessons: [], light: true } : quizEntry()) };
       history.push(entry); return entry;
     }
     function state() {
@@ -77,6 +79,8 @@
       seeStrokes(strokes) { const img = E.rasterize(strokes); if (!img) return { empty: true }; const r = see(E.features(img)); r.img = Array.from(img); return r; },
       seeQuiz(pi, j, k) { return see(E.packs[pi].quizFeats[j][k]); },
       state() { return state(); },
+      // run the quiz for the newest version (done by a second worker, so the one that answers drawings stays free)
+      measure() { const last = history[history.length - 1]; if (!last) return { entry: null, history }; if (last.light) { Object.assign(last, quizEntry()); delete last.light; } return { entry: last, history }; },
       restoreHistory(h) { if (Array.isArray(h) && h.length && h[h.length - 1].v === version) history = h; return state(); },
       reset() { E.reset(); custom.clear(); history = []; version = 0; return state(); }
     };
