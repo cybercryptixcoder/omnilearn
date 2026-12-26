@@ -166,7 +166,7 @@ Residual base, look-alike lessons, test rows, lesson 60, 3 seeds (`omnibench.py 
 | Gaussians + experts (keeps no drawings) | 32.9 | 41.0 |
 | Network on all the drawings it was shown (keeps 5 or 10 per category, less memory than the Gaussians) | 33.6 | 40.4 |
 | Retrain on everything (ceiling; here "everything" is just those 5 or 10) | 35.0 | 41.8 |
-| Statistics head D=2048 | 31.1 | see results |
+| Statistics head D=2048 | 31.1 | 39.1 |
 
 With so few drawings, keeping them all is cheap (5 x 128 numbers per category, less than the Gaussians' 2,192), and it
 does as well or better. The learner's advantage is for lessons with many drawings; for a person teaching a handful,
