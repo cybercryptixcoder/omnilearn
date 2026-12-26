@@ -1,4 +1,4 @@
-# omnibench: ref_experts.py  (split=test, feats=v1_mlp_2m.pt)
+# omnibench: ref_experts.py  (split=test, feats=base_v1)
 
 Mean accuracy over seeds with 95% interval. Delta = paired difference vs that baseline on the same seeds.
 
@@ -6,18 +6,50 @@ Mean accuracy over seeds with 95% interval. Delta = paired difference vs that ba
 
 | groups | saved/cat | lesson | seeds | this learner | plain | class means | shared-covariance LDA | plain+saved | saved only | experts+router (repo) | big (ceiling) | delta vs best rule-abiding baseline |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| lookalike | 44 | 1 | 1 | **90.8±nan** | – | – | – | – | 87.6±nan | 90.8±nan | 91.3±nan | +0.0±nan vs ref_experts |
-| lookalike | 44 | 10 | 1 | **71.7±nan** | – | – | – | – | 68.2±nan | 71.7±nan | 78.4±nan | +0.0±nan vs ref_experts |
-| lookalike | 44 | 30 | 1 | **60.1±nan** | – | – | – | – | 58.9±nan | 60.1±nan | 70.8±nan | +0.0±nan vs ref_experts |
-| lookalike | 44 | 60 | 1 | **48.8±nan** | – | – | – | – | 48.1±nan | 48.8±nan | 61.6±nan | +0.0±nan vs ref_experts |
+| lookalike | 5 | 1 | 5 | **89.3±0.6** | 89.7±1.0 | 80.4±3.1 | – | 89.7±1.0 | 74.0±5.1 | 89.3±0.6 | – | -0.4±0.4 vs plain |
+| lookalike | 5 | 10 | 5 | **58.4±4.0** | 8.2±1.3 | 56.0±3.6 | – | 39.9±4.8 | 44.8±4.0 | 58.4±4.0 | – | +0.0±0.0 vs ref_experts |
+| lookalike | 5 | 30 | 5 | **43.1±1.9** | 2.9±0.2 | 44.2±2.3 | – | 26.0±3.6 | 33.8±1.4 | 43.1±1.9 | – | -1.1±0.5 vs ncm |
+| lookalike | 5 | 60 | 5 | **33.6±0.4** | 1.3±0.2 | 35.3±0.0 | – | 19.0±1.1 | 25.7±0.7 | 33.6±0.4 | – | -1.7±0.4 vs ncm |
+| lookalike | 20 | 1 | 5 | **89.4±0.8** | 89.7±1.0 | 80.4±3.1 | – | 89.7±1.0 | 80.5±2.5 | 89.4±0.8 | – | -0.3±0.5 vs plain |
+| lookalike | 20 | 10 | 5 | **63.5±3.4** | 8.2±1.3 | 56.0±3.6 | – | 54.5±3.7 | 56.5±3.8 | 63.5±3.4 | – | +0.0±0.0 vs ref_experts |
+| lookalike | 20 | 30 | 5 | **50.5±2.1** | 2.9±0.2 | 44.2±2.3 | – | 40.9±3.2 | 45.9±1.8 | 50.5±2.1 | – | +0.0±0.0 vs ref_experts |
+| lookalike | 20 | 60 | 5 | **40.2±0.5** | 1.3±0.2 | 35.3±0.0 | – | 32.2±0.8 | 36.9±0.3 | 40.2±0.5 | – | +0.0±0.0 vs ref_experts |
+| lookalike | 44 | 1 | 3 | **89.4±2.2** | 89.8±2.8 | 81.0±4.3 | 88.2±2.3 | – | 83.0±2.5 | 89.4±2.2 | 89.8±1.9 | -0.4±0.9 vs plain |
+| lookalike | 44 | 10 | 3 | **65.4±7.4** | 8.2±3.7 | 55.0±9.0 | 62.0±7.5 | – | 61.2±9.3 | 65.4±7.4 | 73.2±5.6 | +0.0±0.0 vs ref_experts |
+| lookalike | 44 | 30 | 3 | **53.5±4.8** | 2.9±0.6 | 44.4±5.5 | 50.2±5.1 | – | 51.2±5.6 | 53.5±4.8 | 64.5±4.4 | +0.0±0.0 vs ref_experts |
+| lookalike | 44 | 60 | 3 | **43.4±0.5** | 1.3±0.3 | 35.3±0.0 | 40.4±0.0 | – | 42.5±0.2 | 43.4±0.5 | 55.8±0.5 | +0.0±0.0 vs ref_experts |
+| lookalike | 100 | 1 | 5 | **89.1±0.8** | 89.7±1.0 | 80.4±3.1 | – | 89.7±1.0 | 85.2±0.9 | 89.1±0.8 | – | -0.6±0.3 vs plain |
+| lookalike | 100 | 10 | 5 | **67.6±2.8** | 8.2±1.3 | 56.0±3.6 | – | 64.7±3.1 | 65.7±3.1 | 67.6±2.8 | – | +0.0±0.0 vs ref_experts |
+| lookalike | 100 | 30 | 5 | **56.0±1.9** | 2.9±0.2 | 44.2±2.3 | – | 52.0±2.7 | 55.8±1.7 | 56.0±1.9 | – | +0.0±0.0 vs ref_experts |
+| lookalike | 100 | 60 | 5 | **46.1±0.2** | 1.3±0.2 | 35.3±0.0 | – | 42.7±0.5 | 46.7±0.1 | 46.1±0.2 | – | -0.6±0.2 vs saved_only |
+| lookalike | 148 | 1 | 3 | **89.5±2.3** | 89.8±2.8 | 81.0±4.3 | 88.2±2.3 | – | 86.6±2.4 | 89.5±2.3 | 89.8±1.9 | -0.3±0.6 vs plain |
+| lookalike | 148 | 10 | 3 | **68.0±6.8** | 8.2±3.7 | 55.0±9.0 | 62.0±7.5 | – | 66.8±7.7 | 68.0±6.8 | 73.2±5.6 | +0.0±0.0 vs ref_experts |
+| lookalike | 148 | 30 | 3 | **57.3±5.0** | 2.9±0.6 | 44.4±5.5 | 50.2±5.1 | – | 57.5±4.5 | 57.3±5.0 | 64.5±4.4 | -0.2±0.6 vs saved_only |
+| lookalike | 148 | 60 | 3 | **47.2±0.2** | 1.3±0.3 | 35.3±0.0 | 40.4±0.0 | – | 48.4±0.4 | 47.2±0.2 | 55.8±0.5 | -1.2±0.5 vs saved_only |
+| random | 5 | 1 | 5 | **93.3±1.4** | 93.4±1.3 | 86.3±2.1 | – | 93.4±1.3 | 80.7±2.0 | 93.3±1.4 | – | -0.1±0.4 vs plain |
+| random | 5 | 10 | 5 | **47.8±3.3** | 9.2±0.2 | 58.2±2.8 | – | 35.9±2.7 | 46.8±3.1 | 47.8±3.3 | – | -10.4±1.3 vs ncm |
+| random | 5 | 30 | 5 | **31.8±1.6** | 3.1±0.1 | 43.5±1.6 | – | 22.0±2.2 | 32.4±2.0 | 31.8±1.6 | – | -11.7±0.5 vs ncm |
+| random | 5 | 60 | 5 | **24.7±0.5** | 1.5±0.0 | 35.3±0.0 | – | 16.5±0.8 | 25.6±0.8 | 24.7±0.5 | – | -10.6±0.5 vs ncm |
+| random | 20 | 1 | 5 | **93.2±1.5** | 93.4±1.3 | 86.3±2.1 | – | 93.4±1.3 | 87.7±1.1 | 93.2±1.5 | – | -0.3±0.4 vs plain |
+| random | 20 | 10 | 5 | **59.3±3.0** | 9.2±0.2 | 58.2±2.8 | – | 52.2±2.9 | 59.1±2.3 | 59.3±3.0 | – | +0.0±0.0 vs ref_experts |
+| random | 20 | 30 | 5 | **43.1±2.2** | 3.1±0.1 | 43.5±1.6 | – | 37.0±2.3 | 44.9±2.0 | 43.1±2.2 | – | -1.8±0.5 vs saved_only |
+| random | 20 | 60 | 5 | **34.1±0.2** | 1.5±0.0 | 35.3±0.0 | – | 29.7±0.9 | 36.9±0.3 | 34.1±0.2 | – | -2.7±0.4 vs saved_only |
+| random | 100 | 1 | 5 | **93.2±1.9** | 93.4±1.3 | 86.3±2.1 | – | 93.4±1.3 | 90.6±1.5 | 93.2±1.9 | – | -0.2±0.7 vs plain |
+| random | 100 | 10 | 5 | **67.7±3.2** | 9.2±0.2 | 58.2±2.8 | – | 65.2±2.9 | 68.6±2.5 | 67.7±3.2 | – | -0.9±0.8 vs saved_only |
+| random | 100 | 30 | 5 | **52.4±2.0** | 3.1±0.1 | 43.5±1.6 | – | 49.6±2.5 | 54.9±2.0 | 52.4±2.0 | – | -2.5±0.3 vs saved_only |
+| random | 100 | 60 | 5 | **43.2±0.2** | 1.5±0.0 | 35.3±0.0 | – | 40.6±0.4 | 46.6±0.1 | 43.2±0.2 | – | -3.4±0.2 vs saved_only |
+| random | 148 | 1 | 3 | **92.6±2.6** | 93.0±3.0 | 86.0±5.6 | 92.0±0.7 | – | 90.5±1.4 | 92.6±2.6 | 92.7±2.5 | -0.4±1.3 vs plain |
+| random | 148 | 10 | 3 | **69.1±8.7** | 9.1±0.3 | 58.9±7.2 | 65.0±8.1 | – | 70.3±7.3 | 69.1±8.7 | 76.4±6.3 | -1.2±1.4 vs saved_only |
+| random | 148 | 30 | 3 | **55.1±3.5** | 3.1±0.1 | 44.1±3.5 | 49.6±4.3 | – | 57.5±4.6 | 55.1±3.5 | 64.9±4.1 | -2.4±1.2 vs saved_only |
+| random | 148 | 60 | 3 | **44.6±0.4** | 1.5±0.1 | 35.3±0.0 | 40.4±0.0 | – | 48.4±0.2 | 44.6±0.4 | 55.8±0.4 | -3.8±0.4 vs saved_only |
 
 ## Audit (measured by the harness)
 
-- stored numbers at the end (not weights): 1,702,800 to 1,702,800
+- stored numbers at the end (not weights): 193,500 to 5,727,600
 - weights at the end: 1,085,604 to 1,085,604
-- training rows kept as exact copies (max): 13,200; allowed k x classes
-- replay budget it is compared at (k x classes x dim floats): [1689600]
+- training rows kept as exact copies (max): 44,400; allowed k x classes
+- replay budget it is compared at (k x classes x dim floats): [192000, 768000, 1689600, 3840000, 5683200]
 - test-batch agreement (min): 1.0000
-- seconds per lesson, first 5 vs last 5 (mean): 0.67 vs 0.49
+- seconds per lesson, first 5 vs last 5 (mean): 0.57 vs 0.56
 - FLAGS: none
-- router picks the right lesson at the end (mean): 51.8%
+- router picks the right lesson at the end (mean): 39.2%

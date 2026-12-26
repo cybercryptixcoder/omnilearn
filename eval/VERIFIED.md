@@ -23,6 +23,9 @@ The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_
   62.9% (random) at lesson 60**, 63.8% on validation rows, 29 drawings' worth per category. Replay at the same memory
   on that base: 51.6%. Ceiling there: 64.6% (mine, seed 0) to 66.0% (integrator's run); I count the higher one. Caveat: that base has 776k weights, about 3x v1's cost in the browser
   (~160 ms per drawing in node); v1_mlp_2m above is the same size and cost as v1.
+- **Varied copies (4 per drawing, while learning and answering) add 1.2 points on the newest base (61.3% / 60.8%) and
+  0.7 on the residual base (64.0% / 63.5%)**, same memory, 5x the base passes per answer. Given the same copies, the
+  retrain-everything network rises too (63.5% on the newest base), so the gap to it is ~2 points, not 0.3.
 - **App: 78.9% after 18 packs reproduces**, but its "same memory" replay rival holds ~64% of the learner's bytes, and the
   app also keeps an unused-by-default ridge matrix (~4.9 MB). See claim 8.
 - **The old ceiling (50.4%) was under-trained.** Trained wider and longer (picked on validation rows) the network
@@ -145,6 +148,15 @@ The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_
   everything with the same trick, not 0.3.
 - Same-memory replay given the same copies (29 saved drawings per category, all 5 views, averaged answers): **48.4%**
   (3 seeds). The learner's margin at equal memory is +12.9 points, so the copies help the learner more than replay.
+
+### 10b. Varied copies on the residual base (res_mlp). CONFIRMED
+- Same check, my own varied-copy features from the residual base (view 0 equals its features exactly).
+- Learner: **64.0% look-alike, 63.5% random at lesson 60** (3 seeds each); validation rows 64.3%. Without copies it
+  was 63.3% / 62.9%, so copies add about 0.7 points here (vs 1.2 on the newest base).
+- Same-memory replay with the same copies (29 saved drawings per category): 50.6% (3 seeds: 50.3/51.1/50.5). +13.4.
+- Ceiling with the same copies (my recipe, seed 0): 65.7%. The integrator's ceiling on these features WITHOUT copies
+  was 66.0%, so my recipe runs a little low on this base; the honest statement is "at least 2 points under retraining
+  on everything with the same trick".
 
 ### 7. Landscape stream
 - Retracted its own "grow the features" wins after finding their stored generators were as big as the raw data. Its

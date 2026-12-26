@@ -1,4 +1,4 @@
-# omnibench: big_aug.py  (split=test, feats=aug_v1_mlp_2m.pt)
+# omnibench: big_aug.py  (split=test, feats=aug_res_mlp.pt)
 
 Mean accuracy over seeds with 95% interval. Delta = paired difference vs that baseline on the same seeds.
 
@@ -6,22 +6,22 @@ This learner keeps no saved drawings; its one result is shown against every save
 
 | groups | saved/cat | lesson | seeds | this learner | plain | class means | shared-covariance LDA | plain+saved | saved only | experts+router (repo) | big (ceiling) | delta vs best rule-abiding baseline |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| lookalike | 0 | 1 | 1 | **93.4±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 0 | 10 | 1 | **79.7±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 0 | 30 | 1 | **72.5±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 0 | 60 | 1 | **63.5±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 5 | 1 | 1 | **93.4±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 5 | 10 | 1 | **79.7±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 5 | 30 | 1 | **72.5±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 5 | 60 | 1 | **63.5±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 20 | 1 | 1 | **93.4±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 20 | 10 | 1 | **79.7±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 20 | 30 | 1 | **72.5±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 20 | 60 | 1 | **63.5±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 100 | 1 | 1 | **93.4±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 100 | 10 | 1 | **79.7±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 100 | 30 | 1 | **72.5±nan** | – | – | – | – | – | – | – | – |
-| lookalike | 100 | 60 | 1 | **63.5±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 0 | 1 | 1 | **93.3±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 0 | 10 | 1 | **81.0±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 0 | 30 | 1 | **74.2±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 0 | 60 | 1 | **65.7±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 5 | 1 | 1 | **93.3±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 5 | 10 | 1 | **81.0±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 5 | 30 | 1 | **74.2±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 5 | 60 | 1 | **65.7±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 20 | 1 | 1 | **93.3±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 20 | 10 | 1 | **81.0±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 20 | 30 | 1 | **74.2±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 20 | 60 | 1 | **65.7±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 100 | 1 | 1 | **93.3±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 100 | 10 | 1 | **81.0±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 100 | 30 | 1 | **74.2±nan** | – | – | – | – | – | – | – | – |
+| lookalike | 100 | 60 | 1 | **65.7±nan** | – | – | – | – | – | – | – | – |
 
 ## Audit (measured by the harness)
 
