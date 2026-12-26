@@ -5,13 +5,14 @@ accuracy after lesson 60 (look-alike = random at lesson 60, same 300 categories)
 the 300 lesson categories, means from 20 drawings each (cosine on normalised features). Route = nearest class mean (k=20)
 lands in the right lesson. Every base below is trained ONLY on the 45 base categories (or on made-up drawings).
 Validation split (eval/omnibench.py --split val, rows 1100-1199, seeds 0-2, both groupings, lesson 60): v1 48.4%,
-projector base (v1_d30k_mlp) 52.6%; seed 0, both groupings: v1_mlp_2m 54.1%, res_mlp 57.7%, res_mlp_3m 58.6%. So the gains hold off the test rows.
+projector base (v1_d30k_mlp) 52.6%; seed 0, both groupings: v1_mlp_2m 54.1%, res_mlp 57.7%, res_mlp_3m 58.6%, res_big_3m 59.1%. So the gains hold off the test rows.
 
 Full system (analytic head) at lessons 10 / 30 / 60, test rows, look-alike | random:
 - v1: 72.5 / 60.3 / 48.1 | 72.8 / 57.2 / 48.1
 - v1_mlp_2m: 77.0 / 66.2 / 53.8 | 76.8 / 62.5 / 53.8
 - res_mlp: 78.9 / 69.0 / 57.6 | 79.3 / 65.9 / 57.6
-- res_mlp_3m: 79.3 / 69.9 / 58.4 | 79.7 / 66.6 / 58.4  (old 'retrain one big MLP on everything' ceiling on v1: 50.4)
+- res_mlp_3m: 79.3 / 69.9 / 58.4 | 79.7 / 66.6 / 58.4
+- res_big_3m: 79.8 / 70.3 / 59.1 | 80.4 / 67.2 / 59.1  (old 'retrain one big MLP on everything' ceiling on v1: 50.4)
 
 | Base (all 240k weights, v1 layout unless noted) | NCM k=20 | Route look-alike | Route random | rf60 |
 |---|---|---|---|---|
@@ -26,6 +27,7 @@ Full system (analytic head) at lessons 10 / 30 / 60, test rows, look-alike | ran
 | v1 + projector, + made-up categories | 31.7% | 41.2% | 32.8% | 47.7% |
 | **residual net (776k weights, 65M multiply-adds) + projector, 1.5M drawings seen** | **42.5%** | **51.2%** | **43.4%** | **57.6%** |
 | **same residual net, 3M drawings seen (`res_mlp_3m`)** | **44.1%** | **52.5%** | **45.0%** | **58.4%** |
+| bigger residual net (1.2M weights, 97M multiply-adds, 160 numbers), 3M seen (`res_big_3m`) | 44.8% | 53.0% | 45.6% | 59.1% |
 | v1 and the projector base side by side (256 numbers, 2x compute) | 38.0% | 47.2% | 39.0% | 53.6% (look-alike) |
 
 **Best overall: `res_mlp_3m`** (same network and files pattern as `res_mlp`, trained twice as long; `*_res_mlp_3m*`,
@@ -45,3 +47,17 @@ Why the projector works: the 45-way classifier squeezes features toward only wha
 ("collapse"); a 2-layer projector between features and classifier absorbs that, so the features keep more general
 shape information (known result: Wang et al. 2022, "Revisiting the transferability of supervised pretraining: an MLP
 projector is all you need?"). Made-up categories, a bet of mine, did not help so far.
+
+## Where it stands (13:30 UTC)
+
+- Analytic head at lesson 60: v1 48.1% -> projector v1 53.8% -> residual 57.6% -> residual 2x longer 58.4% -> bigger residual 59.1%.
+  Validation split agrees within 0.4 points for every one of them.
+- The last two steps are small (+0.8, +0.7) for 2x training time and 1.5x browser cost: with only 45 base categories to learn
+  from, a bigger or longer-trained base is levelling off. The big jump came from the throwaway projector head and the
+  residual network, not from size.
+- Recommendation for the app: `res_mlp_3m` (same cost as the res_mlp the app already uses, +0.8). `res_big_3m` is there
+  if ~230 ms per drawing in plain JS is acceptable (graph JSON `export/base_res_big_3m.json`, dim 160, node max diff 0.0028).
+- What did not help: more drawings per base category alone, a 2x2 layout read-out, 20,000 procedurally generated doodle
+  categories (alone 33.6%, mixed in 44-48%), instance discrimination on real drawings (46.0%).
+- Known methods, not inventions: MLP projector for transfer (Wang et al. 2022), residual CNN. The made-up-category
+  generator (`src/synth.py`) is my own and is the one honest negative result here.
