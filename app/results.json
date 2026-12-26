@@ -1,0 +1,222 @@
+{
+ "note": "Seed 0, test rows (1200-1499) of every category taught so far, 60 lessons x 5 categories. Real runs, Dec 26 2026.",
+ "proof2": {
+  "lookalike": {
+   "final": {
+    "label": "omnilearn (summaries + experts, stronger base, no drawings kept)",
+    "acc": {
+     "1": 91.1,
+     "5": 78.1,
+     "10": 77.3,
+     "20": 71.7,
+     "30": 68.7,
+     "40": 64.7,
+     "50": 61.7,
+     "60": 58.8
+    }
+   },
+   "ridge": {
+    "label": "closed-form memory, first base (no drawings kept)",
+    "acc": {
+     "1": 88.8,
+     "5": 75.1,
+     "10": 72.5,
+     "20": 65.0,
+     "30": 60.3,
+     "40": 55.1,
+     "50": 51.5,
+     "60": 48.1
+    }
+   },
+   "old": {
+    "label": "old system: experts + retrained router (20 saved drawings per category)",
+    "acc": {
+     "1": 90.4,
+     "5": 66.2,
+     "10": 64.1,
+     "20": 55.9,
+     "30": 52.1,
+     "40": 47.2,
+     "50": 43.1,
+     "60": 39.9
+    }
+   },
+   "plain_saved": {
+    "label": "ordinary network practising on 20 saved drawings per category",
+    "acc": {
+     "1": 90.3,
+     "5": 62.3,
+     "10": 55.5,
+     "20": 47.2,
+     "30": 42.2,
+     "40": 37.9,
+     "50": 34.4,
+     "60": 33.0
+    }
+   },
+   "saved_only": {
+    "label": "network trained on 20 saved drawings per category",
+    "acc": {
+     "1": 79.3,
+     "5": 59.9,
+     "10": 57.0,
+     "20": 50.1,
+     "30": 46.5,
+     "40": 42.8,
+     "50": 39.7,
+     "60": 36.2
+    }
+   },
+   "plain": {
+    "label": "ordinary network, newest lesson only",
+    "acc": {
+     "1": 90.7,
+     "5": 16.6,
+     "10": 9.3,
+     "20": 4.6,
+     "30": 2.8,
+     "40": 2.1,
+     "50": 1.4,
+     "60": 1.2
+    }
+   }
+  },
+  "random": {
+   "final": {
+    "label": "omnilearn (summaries + experts, stronger base, no drawings kept)",
+    "acc": {
+     "1": 94.5,
+     "5": 79.9,
+     "10": 76.7,
+     "20": 69.8,
+     "30": 64.8,
+     "40": 62.6,
+     "50": 60.0,
+     "60": 58.3
+    }
+   },
+   "ridge": {
+    "label": "closed-form memory, first base (no drawings kept)",
+    "acc": {
+     "1": 91.6,
+     "5": 78.1,
+     "10": 72.8,
+     "20": 63.5,
+     "30": 57.2,
+     "40": 53.9,
+     "50": 50.4,
+     "60": 48.1
+    }
+   },
+   "old": {
+    "label": "old system: experts + retrained router (20 saved drawings per category)",
+    "acc": {
+     "1": 93.0,
+     "5": 64.2,
+     "10": 58.3,
+     "20": 49.3,
+     "30": 42.6,
+     "40": 39.4,
+     "50": 35.1,
+     "60": 33.3
+    }
+   },
+   "plain_saved": {
+    "label": "ordinary network practising on 20 saved drawings per category",
+    "acc": {
+     "1": 93.1,
+     "5": 57.8,
+     "10": 49.6,
+     "20": 43.1,
+     "30": 36.1,
+     "40": 33.2,
+     "50": 32.4,
+     "60": 29.8
+    }
+   },
+   "saved_only": {
+    "label": "network trained on 20 saved drawings per category",
+    "acc": {
+     "1": 87.6,
+     "5": 63.7,
+     "10": 58.3,
+     "20": 49.4,
+     "30": 44.3,
+     "40": 41.2,
+     "50": 38.1,
+     "60": 36.3
+    }
+   },
+   "plain": {
+    "label": "ordinary network, newest lesson only",
+    "acc": {
+     "1": 93.1,
+     "5": 17.8,
+     "10": 9.0,
+     "20": 4.7,
+     "30": 3.1,
+     "40": 2.3,
+     "50": 1.9,
+     "60": 1.5
+    }
+   }
+  }
+ },
+ "proof2_ceiling": {
+  "label": "one network retrained on every drawing at once, same stronger base (breaks the rules)",
+  "lesson": 60,
+  "acc": 61.6
+ },
+ "proof3": {
+  "skills": [
+   "Handwritten digits",
+   "Clothing photos",
+   "Doodles",
+   "Spoken digits"
+  ],
+  "final": {
+   "label": "omnilearn (closed-form memory on the stronger base, no examples kept)",
+   "acc": 93.3,
+   "per_skill": [
+    98.8,
+    88.2,
+    93.6,
+    86.3
+   ]
+  },
+  "ceiling": {
+   "label": "one network retrained on all four skills at once (breaks the rules)",
+   "acc": 93.3,
+   "per_skill": [
+    98.8,
+    88.7,
+    92.9,
+    87.7
+   ]
+  },
+  "old": {
+   "label": "old system: experts + router, 20 saved per category",
+   "acc": 84.0,
+   "per_skill": [
+    94.5,
+    76.0,
+    84.1,
+    59.7
+   ]
+  },
+  "plain_saved": {
+   "label": "ordinary network practising on 20 saved per category",
+   "acc": 79.5
+  },
+  "plain": {
+   "label": "ordinary network, newest skill only",
+   "acc": 3.5,
+   "per_skill": [
+    0.0,
+    0.0,
+    4.3,
+    66.3
+   ]
+  }
+ }
+}

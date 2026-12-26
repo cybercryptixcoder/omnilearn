@@ -124,6 +124,30 @@
   </div>
 </section>
 
+<section class="band longband" id="long" aria-labelledby="hLong" hidden>
+  <h2 id="hLong">The long tests</h2>
+  <p class="sub">Too long to run in a page, so these ran overnight on a computer, with the same kind of learner. The scores are on held-out drawings.</p>
+  <div class="lhead">
+    <div>
+      <h3>60 lessons, 300 kinds of doodle</h3>
+      <p class="lead" id="longLead"></p>
+    </div>
+    <div class="seg" role="group" aria-label="How the lessons were grouped">
+      <button class="btn on" type="button" id="gLook" aria-pressed="true">Look-alike lessons</button>
+      <button class="btn" type="button" id="gRand" aria-pressed="false">Random lessons</button>
+    </div>
+  </div>
+  <div class="chartbox"><svg id="longChart" role="img" aria-label="Accuracy after each of 60 lessons"></svg></div>
+  <p class="note" id="longNote"></p>
+  <h3 class="skh">Four very different skills, one after another</h3>
+  <p class="lead" id="skLead"></p>
+  <div class="skgrid">
+    <div class="bars" id="skBars"></div>
+    <div class="bars" id="skPer"></div>
+  </div>
+  <p class="foot" id="longFoot">Seed 0, held-out drawings. A check over 5 seeds is in progress.</p>
+</section>
+
 <section class="band verband" id="versions" aria-labelledby="hVer">
   <div class="shead">
     <div>

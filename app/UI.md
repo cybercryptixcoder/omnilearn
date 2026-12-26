@@ -61,3 +61,10 @@ lessons and quiz, so it adds to that thing's summary without replacing its lesso
 Each lesson owns one flat colour, used everywhere it appears: shelf tile, readout row, answer, chart marker, heat map
 row and version. Type: Archivo (wide, for names and numbers) and Instrument Sans (text). Light and dark themes,
 phone layout below 720 px, reduced motion respected.
+
+## The long tests
+
+Below "What it still remembers", the page shows the overnight runs that are too long for a browser, read from `results.json` in the app folder (the integrator's results file, same shape). Swap that file to update the section; the page renders whatever it holds and hides the section if the file is missing.
+
+- 60 lessons, 300 kinds of doodle: one line per system (omnilearn, closed-form memory, old system, saved-only, plain + saved, plain), look-alike or random grouping toggle, and a tick at lesson 60 for retraining on everything.
+- Four very different skills: overall bars per system and per-skill omnilearn vs retraining on everything.

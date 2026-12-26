@@ -421,6 +421,47 @@ function renderMaps() {
   }
 }
 
+/* ---------- the long tests (run elsewhere, loaded from results.json) ---------- */
+let LR = null, LG = "lookalike";
+const LSER = [["final", "omnilearn", "main", "omnilearn"], ["ridge", "closed-form memory, first base", "dot", "closed-form"], ["old", "old system, 20 saved drawings each", "dash", "old system"],
+  ["saved_only", "trained on 20 saved drawings each", "dash2", "saved only"], ["plain_saved", "plain network practising on 20 saved each", "dash3", "plain + saved"], ["plain", "plain network", "thin", "plain"]];
+async function loadLong() {
+  try { const r = await fetch("results.json"); if (!r.ok) return; LR = await r.json(); } catch (e) { return; }
+  $("long").hidden = false; renderLong();
+}
+function renderLong() {
+  if (!LR) return;
+  const g = LR.proof2[LG], c = LR.proof2_ceiling, f = g.final.acc, at = k => f[k];
+  $("gLook").classList.toggle("on", LG === "lookalike"); $("gRand").classList.toggle("on", LG === "random");
+  $("gLook").setAttribute("aria-pressed", LG === "lookalike"); $("gRand").setAttribute("aria-pressed", LG === "random");
+  $("longLead").innerHTML = `After 60 lessons it gets <b>${esc(f[60])}%</b> with no drawings kept. The old system got ${esc(g.old.acc[60])}%, and one network retrained on every drawing at once gets ${esc(c.acc)}%, which breaks the rules.`;
+  $("longNote").textContent = LG === "lookalike" ? "Look-alike lessons put doodles that look alike in the same lesson, which is the harder case for telling lessons apart." : "Random lessons put five random kinds of doodle together.";
+  drawLong();
+  const p = LR.proof3, rows = [["final", "main"], ["ceiling", "ceil"], ["old", ""], ["plain_saved", ""], ["plain", ""]].filter(([k]) => p[k]);
+  $("skLead").innerHTML = `Handwritten digits, then clothing photos, then doodles, then spoken digits. After all four it gets <b>${esc(p.final.acc)}%</b>, the same as retraining one network on all four at once (${esc(p.ceiling.acc)}%). The plain network ends at ${esc(p.plain.acc)}%.`;
+  $("skBars").innerHTML = `<div class="bt">After all four skills</div>` + rows.map(([k, cls]) => `<div class="bar ${cls}"><span>${esc(p[k].label)}</span><span class="t"><i style="width:${+p[k].acc}%"></i></span><span class="v">${esc(p[k].acc)}%</span></div>`).join("");
+  $("skPer").innerHTML = `<div class="bt">Each skill: omnilearn (solid) and retraining on everything (striped)</div>` + p.skills.map((s, i) => `<div class="pairrow"><span>${esc(s)}</span><div class="two"><div><span class="t"><i style="width:${+p.final.per_skill[i]}%"></i></span><span>${esc(p.final.per_skill[i])}%</span></div><div class="c"><span class="t"><i style="width:${+p.ceiling.per_skill[i]}%"></i></span><span>${esc(p.ceiling.per_skill[i])}%</span></div></div></div>`).join("");
+  $("longFoot").textContent = LR.note && /5 seeds|five seeds/i.test(LR.note) ? LR.note : "Seed 0, held-out drawings. A check over 5 seeds is in progress.";
+}
+function drawLong() {
+  const svg = $("longChart"), W = svg.clientWidth || 800, sm = W < 600, H = 360, l = 40, r = sm ? 124 : Math.min(300, W * .36), t = 14, b = 30;
+  const g = LR.proof2[LG], xs = Object.keys(g.final.acc).map(Number), X = v => l + (W - l - r) * (v - 1) / 59, Y = v => t + (H - t - b) * (1 - v / 100);
+  let s = [0, 25, 50, 75, 100].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`).join("");
+  s += [1, 10, 20, 30, 40, 50, 60].map(v => `<text x="${X(v)}" y="${H - 8}" text-anchor="middle">${v === 1 && !sm ? "lesson 1" : v}</text>`).join("");
+  const sty = { main: 'stroke="var(--ink)" stroke-width="4"', dot: 'stroke="var(--ink2)" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"', dash: 'stroke="var(--ink2)" stroke-width="2.2" stroke-dasharray="8 5"',
+    dash2: 'stroke="var(--ink3)" stroke-width="2" stroke-dasharray="3 3"', dash3: 'stroke="var(--ink3)" stroke-width="2" stroke-dasharray="10 3 2 3"', thin: 'stroke="var(--ink3)" stroke-width="1.6"' };
+  const labs = [];
+  for (const [k, name, st, short] of LSER) { const ser = g[k]; if (!ser) continue;
+    s += `<polyline points="${xs.map(x => `${X(x)},${Y(ser.acc[x])}`).join(" ")}" fill="none" ${sty[st]} stroke-linejoin="round"/>`;
+    labs.push({ y: Y(ser.acc[60]), text: `${sm ? short : name} ${ser.acc[60]}%`, main: st === "main" }); }
+  const cy = Y(LR.proof2_ceiling.acc), cx = X(60);
+  s += `<line x1="${cx - 14}" x2="${cx + 6}" y1="${cy}" y2="${cy}" stroke="var(--ink)" stroke-width="3"/>`;
+  labs.push({ y: cy, text: `${sm ? "retrain all" : "retraining on everything"} ${LR.proof2_ceiling.acc}%`, main: false });
+  labs.sort((a, b) => a.y - b.y); for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 16) labs[i].y = labs[i - 1].y + 16;
+  s += labs.map(o => `<text class="lab ${o.main ? "main" : ""}" x="${X(60) + 12}" y="${o.y + 4}">${esc(o.text)}</text>`).join("");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s;
+}
+
 /* ---------- versions ---------- */
 function renderVersions() {
   const byV = new Map(EH.map(h => [h.v, h])), H = S.history.map(h => byV.get(h.v) || h);
@@ -594,6 +635,7 @@ function bind() {
     const f = e.target.closest("[data-forget]"); if (f) { const lb = f.dataset.forget; f.disabled = true;
       enqueue({ kind: "forget", name: "forget:" + lb, label: lb, color: colorOf(labelLesson.get(lb) || ""), logItem: { t: "forget", label: lb } }); }
   };
+  $("gLook").onclick = () => { LG = "lookalike"; renderLong(); }; $("gRand").onclick = () => { LG = "random"; renderLong(); };
   $("teachRest").onclick = () => { for (const p of PACKS) if (!S.lessons.find(l => l.name === p.name)) teachPack(p.index, { quiet: false, background: true }); };
   $("makeOwn").onclick = openOwn;
   $("ownX").onclick = () => { $("own").hidden = true; };
@@ -616,7 +658,7 @@ function bind() {
   };
   for (const id of ["pick", "own"]) $(id).addEventListener("click", e => { if (e.target.id === id) $(id).hidden = true; });
   addEventListener("keydown", e => { if (e.key === "Escape") { $("pick").hidden = true; $("own").hidden = true; } });
-  let rz = 0; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (!S) return; drawChart(); renderTrace(lastSee); }); }).observe(document.body);
+  let rz = 0; new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (!S) return; drawChart(); if (LR) drawLong(); renderTrace(lastSee); }); }).observe(document.body);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { dcache.clear(); if (S) applyState(S, null); pad.redraw(); });
 }
 
@@ -635,7 +677,7 @@ async function boot() {
     host = await OmniHost.start(DATA, { noWorker: /noworker/.test(location.search) });
     window.__omni = { host, get EH() { return EH; }, get examPending() { return examPending; }, get S() { return S; }, get jobs() { return jobs; }, get running() { return running; }, get lastSee() { return lastSee; }, get mode() { return mode; }, tally };
     $("loading").hidden = true; $("app").hidden = false;
-    bind();
+    bind(); loadLong();
     applyState(await call("state"), null);
     let saved = null; try { saved = JSON.parse(localStorage.getItem(LOG_KEY) || "null"); } catch (e) { }
     if (saved && saved.log && saved.log.length) {
