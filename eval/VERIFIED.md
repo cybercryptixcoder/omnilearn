@@ -172,6 +172,22 @@ With so few drawings, keeping them all is cheap (5 x 128 numbers per category, l
 does as well or better. The learner's advantage is for lessons with many drawings; for a person teaching a handful,
 it is level with simply keeping them. The app should not claim an edge there.
 
+### 12. Base stream's last two bases: res_mlp_3m and res_big_3m (Dec 26, ~13:40 UTC). CONFIRMED
+- Leak check: both configs say real=True, synth=[]; `train.py` loads only the 45 base categories; I rebuilt features
+  from the saved weights with their ResBase class and they match the shared files (max diff 0.0009).
+- Gaussians + experts, test rows, lesson 60, 3 seeds each:
+  - res_mlp_3m: **64.3% look-alike / 63.8% random** (res_mlp: 63.3 / 62.9, so +1.0). Same-memory replay (44 saved
+    rows/cat): 52.8%. Ceiling (my recipe, seed 0): 65.2%. Memory 29 drawings' worth per category.
+  - res_big_3m: **65.3% / 64.7%** (+2.0 over res_mlp). Same-memory replay (44 saved rows of 160 numbers/cat): 53.4%.
+    Ceiling (seed 0): 65.8%. Memory 36 drawings' worth per category (160 numbers per drawing).
+- Browser cost, the app's own graph runner in Node (`verify/jscost/time_bases.js`, 40 drawings, idle machine):
+  res_mlp ~145 ms, **res_mlp_3m ~140-146 ms (same)**, **res_big_3m ~205 ms (about 1.4x)** per drawing; all match
+  PyTorch to within 0.003.
+- Verdict for the app: res_mlp_3m is a free upgrade (+1.0 point at the same cost and memory). res_big_3m adds one more
+  point for 1.4x the time per drawing and 25% more memory.
+- Caveat on my ceilings: on res_mlp the integrator's ceiling recipe gave 66.0% vs my 64.6%, so mine may run ~1 point
+  low on these bases; the learner is within about 1-2 points of retraining on everything either way.
+
 ### 7. Landscape stream
 - Retracted its own "grow the features" wins after finding their stored generators were as big as the raw data. Its
   equal-memory table agrees with the checks here. Nothing left to verify as a win.

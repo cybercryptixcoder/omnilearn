@@ -3,7 +3,7 @@ at the lessons omnibench scores (1, 10, 30, 60), test rows, plus numbers held at
 import json, glob, os, sys, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import omnibench as ob
 R = os.path.join(ob.EVAL, "results")
-SETS = {"base_v1": "base_v1", "v1_mlp_2m": "v1_mlp_2m", "res_mlp": "res_mlp", "v1_mlp_2m+copies": "aug_v1_mlp_2m", "res_mlp+copies": "aug_res_mlp"}
+SETS = {"base_v1": "base_v1", "v1_mlp_2m": "v1_mlp_2m", "res_mlp": "res_mlp", "res_mlp_3m": "res_mlp_3m", "res_big_3m": "res_big_3m", "v1_mlp_2m+copies": "aug_v1_mlp_2m", "res_mlp+copies": "aug_res_mlp"}
 METHODS = [("Gaussians + experts", "statfuse", 0), ("Gaussians + experts + copies", "statfuse_aug", 0),
            ("Statistics head D=2048", "analytic_rf", 0), ("Retrain on everything (ceiling)", "baselines/big", 0),
            ("Retrain on everything with copies (ceiling)", "big_aug", 0),

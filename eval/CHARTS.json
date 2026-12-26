@@ -734,6 +734,236 @@
     ]
    }
   },
+  "res_mlp_3m": {
+   "Gaussians + experts": {
+    "numbers_at_60": 1704004,
+    "lookalike": [
+     {
+      "lesson": 1,
+      "mean": 92.22,
+      "ci95": 1.1,
+      "seeds": 3
+     },
+     {
+      "lesson": 10,
+      "mean": 79.47,
+      "ci95": 4.58,
+      "seeds": 3
+     },
+     {
+      "lesson": 30,
+      "mean": 71.86,
+      "ci95": 4.14,
+      "seeds": 3
+     },
+     {
+      "lesson": 60,
+      "mean": 64.29,
+      "ci95": 0.08,
+      "seeds": 3
+     }
+    ],
+    "random": [
+     {
+      "lesson": 1,
+      "mean": 95.76,
+      "ci95": 2.41,
+      "seeds": 3
+     },
+     {
+      "lesson": 10,
+      "mean": 81.43,
+      "ci95": 5.54,
+      "seeds": 3
+     },
+     {
+      "lesson": 30,
+      "mean": 71.8,
+      "ci95": 4.82,
+      "seeds": 3
+     },
+     {
+      "lesson": 60,
+      "mean": 63.81,
+      "ci95": 0.08,
+      "seeds": 3
+     }
+    ]
+   },
+   "Retrain on everything (ceiling)": {
+    "numbers_at_60": 46879596,
+    "lookalike": [
+     {
+      "lesson": 1,
+      "mean": 92.53,
+      "ci95": null,
+      "seeds": 1
+     },
+     {
+      "lesson": 10,
+      "mean": 80.47,
+      "ci95": null,
+      "seeds": 1
+     },
+     {
+      "lesson": 30,
+      "mean": 73.84,
+      "ci95": null,
+      "seeds": 1
+     },
+     {
+      "lesson": 60,
+      "mean": 65.15,
+      "ci95": null,
+      "seeds": 1
+     }
+    ]
+   },
+   "Network on 44 saved/cat (same memory)": {
+    "numbers_at_60": 1812924,
+    "lookalike": [
+     {
+      "lesson": 1,
+      "mean": 87.24,
+      "ci95": 2.23,
+      "seeds": 3
+     },
+     {
+      "lesson": 10,
+      "mean": 70.57,
+      "ci95": 6.93,
+      "seeds": 3
+     },
+     {
+      "lesson": 30,
+      "mean": 61.5,
+      "ci95": 4.52,
+      "seeds": 3
+     },
+     {
+      "lesson": 60,
+      "mean": 52.75,
+      "ci95": 0.08,
+      "seeds": 3
+     }
+    ]
+   }
+  },
+  "res_big_3m": {
+   "Gaussians + experts": {
+    "numbers_at_60": 2122180,
+    "lookalike": [
+     {
+      "lesson": 1,
+      "mean": 92.64,
+      "ci95": 0.1,
+      "seeds": 3
+     },
+     {
+      "lesson": 10,
+      "mean": 79.82,
+      "ci95": 5.19,
+      "seeds": 3
+     },
+     {
+      "lesson": 30,
+      "mean": 72.61,
+      "ci95": 4.13,
+      "seeds": 3
+     },
+     {
+      "lesson": 60,
+      "mean": 65.28,
+      "ci95": 0.18,
+      "seeds": 3
+     }
+    ],
+    "random": [
+     {
+      "lesson": 1,
+      "mean": 95.67,
+      "ci95": 2.45,
+      "seeds": 3
+     },
+     {
+      "lesson": 10,
+      "mean": 82.17,
+      "ci95": 5.15,
+      "seeds": 3
+     },
+     {
+      "lesson": 30,
+      "mean": 72.67,
+      "ci95": 4.49,
+      "seeds": 3
+     },
+     {
+      "lesson": 60,
+      "mean": 64.72,
+      "ci95": 0.1,
+      "seeds": 3
+     }
+    ]
+   },
+   "Retrain on everything (ceiling)": {
+    "numbers_at_60": 58432364,
+    "lookalike": [
+     {
+      "lesson": 1,
+      "mean": 92.93,
+      "ci95": null,
+      "seeds": 1
+     },
+     {
+      "lesson": 10,
+      "mean": 81.14,
+      "ci95": null,
+      "seeds": 1
+     },
+     {
+      "lesson": 30,
+      "mean": 74.26,
+      "ci95": null,
+      "seeds": 1
+     },
+     {
+      "lesson": 60,
+      "mean": 65.84,
+      "ci95": null,
+      "seeds": 1
+     }
+    ]
+   },
+   "Network on 44 saved/cat (same memory)": {
+    "numbers_at_60": 2243516,
+    "lookalike": [
+     {
+      "lesson": 1,
+      "mean": 87.8,
+      "ci95": 2.65,
+      "seeds": 3
+     },
+     {
+      "lesson": 10,
+      "mean": 71.03,
+      "ci95": 6.33,
+      "seeds": 3
+     },
+     {
+      "lesson": 30,
+      "mean": 62.26,
+      "ci95": 3.8,
+      "seeds": 3
+     },
+     {
+      "lesson": 60,
+      "mean": 53.39,
+      "ci95": 0.66,
+      "seeds": 3
+     }
+    ]
+   }
+  },
   "v1_mlp_2m+copies": {
    "Gaussians + experts + copies": {
     "numbers_at_60": 1704004,

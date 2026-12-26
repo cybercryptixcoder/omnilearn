@@ -29,6 +29,14 @@ Mean over runs (seeds x groupings run), 95% interval over seeds. Memory = every 
 | Statistics head, D=2048 | 67.8 ± 4.5 | 57.6 ± 0.0 | 68.1 ± 4.8 | 57.6 ± 0.0 | 6 | 97 | none |
 | Network trained on 44 saved drawings/cat (= memory of Gaussians + experts) | 60.2 ± 4.1 | 51.6 ± 0.2 | – | – | 3 | 31 | none |
 | Gaussians + experts | 71.1 ± 4.0 | 63.3 ± 0.1 | 71.0 ± 4.7 | 62.9 ± 0.0 | 6 | 29 | none |
+| **-- res_mlp_3m (same network as res_mlp, trained twice as long; same browser cost) --** | | | | | | | |
+| Big network retrained on everything (ceiling) | 73.8 | 65.2 | – | – | 1 | 797 | keeps more training rows than allowed |
+| Network trained on 44 saved drawings/cat (= memory of Gaussians + experts) | 61.5 ± 4.5 | 52.7 ± 0.1 | – | – | 3 | 31 | none |
+| Gaussians + experts | 71.9 ± 4.1 | 64.3 ± 0.1 | 71.8 ± 4.8 | 63.8 ± 0.1 | 6 | 29 | none |
+| **-- res_big_3m (1.2M weights, 160 numbers, ~1.4x the browser cost) --** | | | | | | | |
+| Big network retrained on everything (ceiling) | 74.3 | 65.8 | – | – | 1 | 994 | keeps more training rows than allowed |
+| Network trained on 44 saved feature rows/cat (= memory of Gaussians + experts) | 62.3 ± 3.8 | 53.4 ± 0.7 | – | – | 3 | 38 | none |
+| Gaussians + experts | 72.6 ± 4.1 | 65.3 ± 0.2 | 72.7 ± 4.5 | 64.7 ± 0.1 | 6 | 36 | none |
 | **-- newest base with 4 varied copies per drawing (learning and answering) --** | | | | | | | |
 | Big network retrained on everything, same copies (ceiling) | 72.5 | 63.5 | – | – | 1 | 3932 | keeps more training rows than allowed |
 | Network on 29 saved drawings/cat, same copies (= same memory) | 57.3 ± 4.8 | 48.3 ± 0.4 | – | – | 3 | 29 as raw drawings (97 as the 5 stored views) | none |
