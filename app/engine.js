@@ -230,7 +230,7 @@
 
   // ---------- the engine ----------
   async function load(data, opt = {}) {
-    const Dm = opt.D || 1024, LAMBDA = opt.lambda || 10, REF_N = opt.refN || 150, TEMP = opt.temp || 18;
+    const Dm = opt.D || 1024, MODE = opt.mode || "ridge", LAMBDA = opt.lambda || (MODE === "lda" ? 1 : 10), REF_N = opt.refN || 150, TEMP = opt.temp || 18;
     const mean = f32(B64(data.mean)), std = f32(B64(data.std)), dim = data.dim || 128;
     const baseFeatures = data.base.ops ? makeGraphBase(data.base, mean, std) : makeBase(data.base, mean, std);
     const nc = data.cats.length;
@@ -248,7 +248,7 @@
     }
     // memory: upper triangle of G, plus per-category sums. Nothing else about past drawings is kept.
     const G = new Float64Array(Dm * Dm);
-    let classes = [], lessons = [], W = null, updates = 0, drawingsSeen = 0, plainSlots = 0; // W: Dm x K (row-major by j then k)
+    let classes = [], lessons = [], W = null, bias = null, updates = 0, drawingsSeen = 0, plainSlots = 0; // W: Dm x K (row-major by j then k)
     let plain = PlainNet(dim, 128, 512, 7);
     const listeners = [];
     function emit(ev) { for (const f of listeners) try { f(ev); } catch (e) { } }
@@ -265,12 +265,20 @@
       const K = classes.length; if (!K) { W = null; return; }
       const A = new Float64Array(Dm * Dm);
       for (let i = 0; i < Dm; i++) { const ri = i * Dm; for (let j = i; j < Dm; j++) { const v = G[ri + j]; A[ri + j] = v; A[j * Dm + i] = v; } A[ri + i] += LAMBDA; }
+      W = new Float32Array(Dm * K); bias = new Float32Array(K);
+      if (MODE === "lda") { // shared within-category scatter: Sw = G - sum_c S_c S_c^T / n_c, then Gaussian classifier with equal priors
+        for (const c of classes) { const s = c.sum, inv = 1 / c.wn;
+          for (let i = 0; i < Dm; i++) { const si = s[i] * inv; if (!si) continue; const ri = i * Dm; for (let j = 0; j < Dm; j++) A[ri + j] -= si * s[j]; } }
+        if (!cholesky(A, Dm)) throw new Error("scatter matrix not positive definite");
+        for (let k = 0; k < K; k++) { const c = classes[k], mu = c.sum.map(v => v / c.wn), x = cholSolve(A, Dm, mu); let q = 0;
+          for (let j = 0; j < Dm; j++) { W[j * K + k] = x[j]; q += x[j] * mu[j]; } bias[k] = -0.5 * q; }
+        return;
+      }
       if (!cholesky(A, Dm)) throw new Error("memory matrix not positive definite");
-      W = new Float32Array(Dm * K);
       for (let k = 0; k < K; k++) { const x = cholSolve(A, Dm, classes[k].sum); for (let j = 0; j < Dm; j++) W[j * K + k] = x[j]; }
     }
     function scores(f) {
-      const K = classes.length, h = expand(f), s = new Float64Array(K);
+      const K = classes.length, h = expand(f), s = Float64Array.from(bias);
       for (let j = 0; j < Dm; j++) { const hj = h[j]; if (!hj) continue; const o = j * K; for (let k = 0; k < K; k++) s[k] += hj * W[o + k]; }
       return s;
     }
@@ -282,11 +290,11 @@
       const plainX = [], plainY = [];
       for (const it of items) {
         let c = classes.find(c => c.label === it.label);
-        if (!c) { c = { label: it.label, lesson: lessonName, sum: new Float64Array(Dm), n: 0, w: 0, source: lesson.source, images: [], pi: plainSlots++ }; classes.push(c); }
+        if (!c) { c = { label: it.label, lesson: lessonName, sum: new Float64Array(Dm), n: 0, wn: 0, w: 0, source: lesson.source, images: [], pi: plainSlots++ }; classes.push(c); }
         const H = it.feats.map(expand), w = REF_N / Math.max(H.length, 1) * (o.weight || 1); // every category counts the same
         addToMemory(H, w);
         for (const h of H) for (let j = 0; j < Dm; j++) c.sum[j] += w * h[j];
-        c.n += H.length; c.w = w; if (it.images) c.images.push(...it.images.slice(0, 8));
+        c.n += H.length; c.wn += w * H.length; c.w = w; if (it.images) c.images.push(...it.images.slice(0, 8));
         lesson.labels.push(it.label); lesson.examples += H.length; drawingsSeen += H.length;
         for (const f of it.feats) { plainX.push(f); plainY.push(c.pi); }
         if (o.yield) await new Promise(r => setTimeout(r, 0));
