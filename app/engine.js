@@ -336,7 +336,7 @@
     let plain = PlainNet(dim, 128, 512, 7);
     // fair rival: an ordinary network that keeps SAVED drawings (REPLAY_K per category, about the same memory as
     // omnilearn's summaries + experts) and practises on them alongside every new lesson
-    const REPLAY_K = opt.replayK || 60; let replay = PlainNet(dim, 128, 512, 11), saved = []; const rr = rng(99);
+    const REPLAY_K = opt.replayK || 93; let replay = PlainNet(dim, 128, 512, 11), saved = []; const rr = rng(99);
     const listeners = [];
     function emit(ev) { for (const f of listeners) try { f(ev); } catch (e) { } }
 
@@ -390,8 +390,10 @@
       { // this lesson's expert: a small network that tells the lesson's categories apart, trained once, then frozen
         const labs = lesson.labels, X = [], Y = [];
         items.forEach((it, j) => { for (const f of it.feats) { X.push(f); Y.push(j); } });
+        const prev = experts.get(lessonName);
         if (labs.length > 1) { const net = PlainNet(dim, 128, labs.length, 101 + updates); net.grow(labs.length); net.train(X, Y, o.expertSteps || 200); experts.set(lessonName, { net, labels: labs.slice() }); }
-        else experts.set(lessonName, { net: null, labels: labs.slice() });
+        else if (!prev) experts.set(lessonName, { net: null, labels: labs.slice() });
+        // a one-thing call (for example a correction) never replaces an existing lesson's expert; its summary was updated above
       }
       const t1 = now(); solve(); const t2 = now();
       plain.grow(plainSlots); plain.train(plainX, plainY, o.plainSteps || 150);
@@ -494,7 +496,7 @@
       stats: () => { const expertNums = [...experts.values()].reduce((t, e) => t + (e.net ? dim * 128 + 128 + 128 * e.labels.length + e.labels.length : 0), 0);
         const omniNumbers = gh.storedNumbers() + expertNums;
         return { classes: classes.length,
-        omniNumbers, omniDrawingsWorth: omniNumbers * 4 / 784, replayKeptDrawings: saved.length, replayK: REPLAY_K, lessons: lessons.length, updates, drawingsSeen, drawingsKept: 0,
+        omniNumbers, omniDrawingsWorth: omniNumbers * 4 / 784, replayKeptDrawings: saved.length, replayNumbers: saved.length * dim, replayK: REPLAY_K, lessons: lessons.length, updates, drawingsSeen, drawingsKept: 0,
         memoryBytes: (Dm * (Dm + 1) / 2 + Dm * classes.length) * 8, D: Dm }; }
     };
   }

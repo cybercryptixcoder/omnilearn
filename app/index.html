@@ -85,7 +85,7 @@
       <div class="plain" id="replayBox">
         <div class="k">Network with saved drawings</div>
         <div class="word" id="replayWord"></div>
-        <div class="why" id="replayWhy">Keeps 60 real drawings of each thing and practises on them.</div>
+        <div class="why" id="replayWhy">Keeps 93 saved drawings of each thing and practises on them.</div>
       </div>
       <div class="plain" id="plain">
         <div class="k">Ordinary network</div>
@@ -172,7 +172,7 @@
     <p><b>A frozen base.</b> A small residual network (776,000 weights) turns a drawing into 128 numbers. It was trained once on 45 other kinds of doodle, none of them in the lessons, seeing about 1.5 million drawings, with an extra training layer that was then thrown away. It never changes.</p>
     <p><b>A summary per thing, an expert per lesson.</b> Each lesson keeps, for every thing in it, the average and spread of its drawings (a bell-shaped summary, in a square-root space). It also trains one small expert network that tells that lesson's things apart, then freezes it. Then the drawings are thrown away.</p>
     <p><b>Nothing gets overwritten.</b> The answer weighs how well a drawing fits each summary with what that lesson's expert says. A new lesson only adds summaries and an expert, so old ones never change, and forgetting one thing deletes its summary exactly. Per-thing bell-shaped summaries are a known method (FeCAM, 2023). A closed-form memory (RanPAC, 2023) runs beside it for comparison.</p>
-    <p><b>A fair rival.</b> The network with saved drawings keeps 60 real drawings of every thing, about as much memory as omnilearn's summaries and experts take, and practises on them with each new lesson. The ordinary network keeps nothing, which is why it forgets.</p>
+    <p><b>A fair rival.</b> The network with saved drawings keeps 93 saved drawings of every thing (as the base network's 128 numbers each), the same number of stored numbers as omnilearn's summaries and experts, and practises on them with each new lesson. The ordinary network keeps nothing, which is why it forgets. The closed-form memory is a separate comparison learner and is not counted in omnilearn's memory.</p>
   </div>
   <div class="live">
     <p><b>Worked out ahead of time.</b> Only the frozen base network, and its 128 numbers for each of the 16,200 built-in drawings, so the page doesn't have to run the base on all of them when it opens.</p>
