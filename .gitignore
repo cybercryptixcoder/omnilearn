@@ -1,0 +1,6 @@
+data/
+weights/
+*.npy
+*.pth
+*.pt
+__pycache__/
