@@ -1,0 +1,166 @@
+{
+ "lookalike": [
+  {
+   "lesson": 1,
+   "acc": 0.8040000200271606,
+   "acc_first_lesson": 0.8040000200271606,
+   "learn_s": 2.0684845447540283,
+   "router_acc": 1.0,
+   "saved_rows": 0,
+   "summary_floats": 37779456,
+   "params": 3932160
+  },
+  {
+   "lesson": 5,
+   "acc": 0.7877333164215088,
+   "acc_first_lesson": 0.8433333039283752,
+   "learn_s": 2.1505770683288574,
+   "router_acc": 0.890666663646698,
+   "saved_rows": 0,
+   "summary_floats": 37902336,
+   "params": 3932160
+  },
+  {
+   "lesson": 10,
+   "acc": 0.7833333611488342,
+   "acc_first_lesson": 0.8180000185966492,
+   "learn_s": 2.101431369781494,
+   "router_acc": 0.8816666603088379,
+   "saved_rows": 0,
+   "summary_floats": 38055936,
+   "params": 3932160
+  },
+  {
+   "lesson": 20,
+   "acc": 0.7214999794960022,
+   "acc_first_lesson": 0.7486666440963745,
+   "learn_s": 2.0830328464508057,
+   "router_acc": 0.8037333488464355,
+   "saved_rows": 0,
+   "summary_floats": 38363136,
+   "params": 3932160
+  },
+  {
+   "lesson": 30,
+   "acc": 0.6798222064971924,
+   "acc_first_lesson": 0.7120000123977661,
+   "learn_s": 2.1185550689697266,
+   "router_acc": 0.7536666393280029,
+   "saved_rows": 0,
+   "summary_floats": 38670336,
+   "params": 3932160
+  },
+  {
+   "lesson": 40,
+   "acc": 0.6344333291053772,
+   "acc_first_lesson": 0.690666675567627,
+   "learn_s": 2.185582160949707,
+   "router_acc": 0.7033166885375977,
+   "saved_rows": 0,
+   "summary_floats": 38977536,
+   "params": 3932160
+  },
+  {
+   "lesson": 50,
+   "acc": 0.5982666611671448,
+   "acc_first_lesson": 0.6706666946411133,
+   "learn_s": 2.183040142059326,
+   "router_acc": 0.6659200191497803,
+   "saved_rows": 0,
+   "summary_floats": 39284736,
+   "params": 3932160
+  },
+  {
+   "lesson": 60,
+   "acc": 0.5641555786132812,
+   "acc_first_lesson": 0.6600000262260437,
+   "learn_s": 2.168496608734131,
+   "router_acc": 0.6330000162124634,
+   "saved_rows": 0,
+   "summary_floats": 39591936,
+   "params": 3932160
+  }
+ ],
+ "random": [
+  {
+   "lesson": 1,
+   "acc": 0.8119999766349792,
+   "acc_first_lesson": 0.8119999766349792,
+   "learn_s": 2.1061787605285645,
+   "router_acc": 1.0,
+   "saved_rows": 0,
+   "summary_floats": 37779456,
+   "params": 3932160
+  },
+  {
+   "lesson": 5,
+   "acc": 0.8086666464805603,
+   "acc_first_lesson": 0.8326666951179504,
+   "learn_s": 2.0970211029052734,
+   "router_acc": 0.8517333269119263,
+   "saved_rows": 0,
+   "summary_floats": 37902336,
+   "params": 3932160
+  },
+  {
+   "lesson": 10,
+   "acc": 0.7789999842643738,
+   "acc_first_lesson": 0.7733333110809326,
+   "learn_s": 2.1357617378234863,
+   "router_acc": 0.8041333556175232,
+   "saved_rows": 0,
+   "summary_floats": 38055936,
+   "params": 3932160
+  },
+  {
+   "lesson": 20,
+   "acc": 0.7045666575431824,
+   "acc_first_lesson": 0.6993333101272583,
+   "learn_s": 2.0766353607177734,
+   "router_acc": 0.7181000113487244,
+   "saved_rows": 0,
+   "summary_floats": 38363136,
+   "params": 3932160
+  },
+  {
+   "lesson": 30,
+   "acc": 0.6484000086784363,
+   "acc_first_lesson": 0.640666663646698,
+   "learn_s": 2.116395950317383,
+   "router_acc": 0.6604666709899902,
+   "saved_rows": 0,
+   "summary_floats": 38670336,
+   "params": 3932160
+  },
+  {
+   "lesson": 40,
+   "acc": 0.6177833080291748,
+   "acc_first_lesson": 0.5866666436195374,
+   "learn_s": 2.1500768661499023,
+   "router_acc": 0.6274333596229553,
+   "saved_rows": 0,
+   "summary_floats": 38977536,
+   "params": 3932160
+  },
+  {
+   "lesson": 50,
+   "acc": 0.5851866602897644,
+   "acc_first_lesson": 0.5426666736602783,
+   "learn_s": 2.197693347930908,
+   "router_acc": 0.5924000144004822,
+   "saved_rows": 0,
+   "summary_floats": 39284736,
+   "params": 3932160
+  },
+  {
+   "lesson": 60,
+   "acc": 0.5641555786132812,
+   "acc_first_lesson": 0.4779999852180481,
+   "learn_s": 2.171170473098755,
+   "router_acc": 0.5700888633728027,
+   "saved_rows": 0,
+   "summary_floats": 39591936,
+   "params": 3932160
+  }
+ ]
+}

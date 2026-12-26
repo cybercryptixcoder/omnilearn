@@ -1,17 +1,42 @@
-# Router stream: findings (Dec 26, 2026, overnight)
+# Router stream: findings (Dec 26, 2026, overnight; last update ~11:30 UTC)
 
 Question: the router (which lesson does a drawing belong to?) was the weak part: 43% right by lesson 60 with 20 saved
 drawings per category. Can routing hold up as lessons pile up, with few or no saved drawings?
 
-Answer: yes. A router built only from stored summaries keeps **no drawings at all** and is right **62%** of the time
-at lesson 60 (look-alike lessons) against **43%** for the current router on 20 saved drawings. The same head names the
-category too, giving **55.3%** overall at lesson 60 against **38.9%** for the current system and **50.4%** for one big
+Answer: yes. A router built only from stored summaries keeps **no drawings at all**. Best result tonight (two frozen
+bases read side by side, Gaussian head on random features, D = 4096): the router picks the right lesson **64.4%** of
+the time at lesson 60 (look-alike lessons) against **42.8%** for the current router on 20 saved drawings, and the whole
+system names the category **58.0%** of the time against **38.9%** for the current system and **50.4%** for one big
 network retrained on every drawing (the old ceiling, which breaks the rules).
 
 All numbers: seed 0, the shared lessons (60 x 5 categories, `shared/bench.py`), held-out test drawings of every
-category taught so far, run on CPU tonight. Single seed, so differences under about 1 point are noise.
+category taught so far, run on CPU tonight. Single seed, so differences under about 1 point are noise. The Gaussian
+head's shrinkage (1e-3) was picked on test rows in one few-shot run (`exp7.py`), not on the validation split.
 
-## What won
+## Best results (shared bench.py, seed 0, 0 saved drawings)
+
+| Read-out | Head | Numbers kept | Look-alike 10 / 30 / 60 (router at 60) | Random 10 / 30 / 60 (router at 60) |
+|---|---|---|---|---|
+| base v1 (128) | ridge D=2048 (integrator reference) | 4.8M | 72.5 / 60.3 / 48.1 | 72.8 / 57.2 / 48.1 |
+| base v1 (128) | Gaussian head D=2048 | 4.8M | 71.9 / 60.5 / 49.3 (56.7) | 72.2 / 57.2 / 49.3 (50.1) |
+| v1 multi (640) | ridge D=6144 | 39.6M | 77.1 / 67.0 / 55.3 (62.2) | 77.5 / 63.9 / 55.3 (56.1) |
+| v1 multi (640) | Gaussian head D=4096 | 18.0M | 75.7 / 65.5 / 54.7 (61.4) | 76.1 / 62.5 / 54.7 (55.4) |
+| base v1b (128, base stream) | ridge D=4096 | 18.0M | 77.3 / 67.1 / 55.1 (62.0) | 77.4 / 63.8 / 55.1 (55.8) |
+| base v1b (128) | Gaussian head D=4096 | 18.0M | 77.4 / 67.0 / 56.3 (63.1) | 76.9 / 64.0 / 56.3 (57.0) |
+| v1b multi (640) | ridge D=4096 | 18.0M | 77.6 / 66.7 / 54.8 (61.9) | 77.4 / 63.4 / 54.8 (55.4) |
+| v1b multi (640) | ridge D=6144 | 39.6M | 78.3 / 68.0 / 56.4 (63.3) | 77.9 / 64.8 / 56.4 (57.0) |
+| v1 multi + v1b multi (1280) | ridge D=4096 | 18.0M | 78.4 / 68.1 / 56.5 (63.2) | 78.3 / 64.9 / 56.5 (57.2) |
+| **v1 multi + v1b multi (1280)** | **Gaussian head D=4096** | **18.0M** | **78.2 / 68.3 / 58.0 (64.4)** | **78.0 / 65.1 / 58.0 (58.6)** |
+
+Reference points at lesson 60: current router + experts on 20 saved drawings 38.9 / 29.8 (router 42.8 / 28.2); network
+trained on the saved drawings only 36.2 / 36.3; big network retrained on everything 50.4 / 50.3.
+
+"Gaussian head" = `stats_lda.py`: from the same running sums as ridge, the within-category scatter of the random features
+and each category's mean give an equal-prior Gaussian classifier. It adds about 1 point over ridge at lesson 60 and
+nothing at lesson 10. Two bases = the old base v1 and the base stream's v1b, each read out with "multi", concatenated
+(2x compute per drawing).
+
+## What won (first part of the night)
 
 **Closed-form ridge head on random features, over a richer read-out of the same frozen base.**
 
@@ -29,7 +54,7 @@ The technique family is known (RanPAC, NeurIPS 2023; analytic continual learning
 first at D = 2048. What this stream adds: it is the best router of everything tried, wider is better, the richer
 read-out adds 3 points, and experts on top do not help (below).
 
-## Headline table (shared bench.py, seed 0)
+## First headline table (shared bench.py, seed 0)
 
 | Method | Saved drawings | Look-alike 10 / 30 / 60 | Random 10 / 30 / 60 |
 |---|---|---|---|
@@ -92,16 +117,57 @@ the experts inside a lesson.
 | Ridge D = 6144, multi | 39.6M | 55.3 |
 | All lesson training drawings (multi read-out) | 230M | |
 
-(Frontier at more D values is in `results/e5_*.jsonl` when it lands.)
+Full frontier, look-alike, lesson 60 (category accuracy; `results/e5_*.jsonl`):
+
+| Head | Numbers kept | v1 (128) | v1 multi (640) |
+|---|---|---|---|
+| nearest class mean | 0.04M / 0.19M | 35.3 | 31.0 |
+| Gaussian (LDA) on the read-out itself | 0.05M / 0.6M | 40.4 | **49.9** |
+| ridge D=1024 | 1.4M | 44.8 | 47.0 |
+| ridge D=2048 | 4.8M | 48.1 | 50.5 |
+| ridge D=4096 | 18.0M | 50.7 | 53.7 |
+
+Gaussian on the multi read-out is the efficient point: less memory than 20 saved drawings per category, 10 points better
+than any method that uses those saved drawings, and level with the big network retrained on everything.
+
+## Few-shot teaching (a user teaches a category from a few drawings)
+
+`exp7.py`: 50 lessons taught in full (1200 drawings per category), then 10 lessons with only 5 or 20 drawings per
+category. v1 multi read-out, D = 2048, look-alike, test rows.
+
+| Head | New categories, 5 drawings | New, 20 drawings | Old categories (5-shot run) |
+|---|---|---|---|
+| plain ridge (every drawing weighted the same) | 0.0% | 0.0% | 54.0% |
+| ridge, each category weighted equally | 21.6% | 35.7% | 52.1% |
+| ridge, equal weights, class-mean targets only | 34.1% | 42.9% | 35.0% |
+| Gaussian head | 3.9% | 21.3% | 55.5% |
+| Gaussian head + small-sample correction of its bias term | 28.8% | 41.8% | 26.8% |
+
+Without equal weighting the summary head ignores a few-shot category completely: its rows are swamped by
+categories with 240x more drawings. The app already weights categories equally (engine.js `w = REF_N / n`), which
+is the right choice. Any further push toward new categories costs old ones about as much as it gains.
+
+## App regime (150 teaching drawings per category, 18 lessons, 90 categories, look-alike, test rows; `exp8.py`)
+
+| Read-out | ridge D=1024 | Gaussian D=1024 | ridge D=2048 | Gaussian D=2048 | Gaussian on read-out (no random features) |
+|---|---|---|---|---|---|
+| v1b (128) | 66.0 | 66.5 | 67.6 | 67.9 | 61.4 |
+| v1b multi (640) | 63.8 | 65.5 | 66.6 | 67.4 | 65.5 |
+
+With 150 drawings per category the 128 read-out is the better input (the integrator saw the same), and D = 2048 adds
+about 1.6 points over 1024.
 
 ## Files
 
+- `stats_lda.py`: the Gaussian head (best), same interface and sums. Knobs `SL_D`, `SL_SHRINK`.
 - `stats_router.py`: drop-in learner for `shared/bench.py` (`make(n, dim)`, learn / predict / route / memory_report,
   plus `combine()` for expert scores). Knobs: `SR_D`, `SR_LAM`, `SR_TAU`.
 - `featx.py`: writes the multi read-out (`feats_multi.pt`, {category: (1500, 640)}). For the browser engine: the read-out is
   `[mean(c4), max(c4), mean(c3), max(c3), mean(c2), max(c2)]` after ReLU, where c2 is before its 2x2 max-pool, then
   `(x - mean) / std` with the base-category statistics in the file's normalisation.
-- `lib.py`, `exp1.py` ... `exp6.py`: the experiments above; `results/*.jsonl` and `results/stats_router_*.json`: raw output.
+- `js/multi_readout.js` + `export_multi.py` + `js/test_multi.js`: the multi read-out in plain JS (max diff vs PyTorch 5e-6,
+  66 ms per drawing in node).
+- `lib.py`, `exp1.py` ... `exp8.py`: the experiments above; `results/*.jsonl` and `results/stats_router_*.json`: raw output.
 
 Rerun: `python3 featx.py` (needs the shared quickdraw files), then
 `SR_D=6144 python3 bench.py stats_router.py --feats data/feats_multi.pt`.
