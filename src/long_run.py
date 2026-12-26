@@ -59,9 +59,11 @@ def fit(net, X, Y, steps, mask=None, X2=None, Y2=None):
         loss = F.cross_entropy(out, y); opt.zero_grad(); loss.backward(); opt.step()
     net.eval(); return net
 
+_xte = {}
 @torch.no_grad()
 def acc(pred_fn, upto):
-    X = torch.cat(Xte[:upto]); Y = torch.arange(upto).repeat_interleave(NTE)
+    if upto not in _xte: _xte.clear(); _xte[upto] = torch.cat(Xte[:upto])
+    X = _xte[upto]; Y = torch.arange(upto).repeat_interleave(NTE)
     p = pred_fn(X); return (p == Y).float().mean().item(), (p == Y).view(upto, NTE).float().mean(1)
 
 plain, plain_r = mlp(T * P), mlp(T * P)
@@ -108,7 +110,11 @@ for t in range(T):
     # saved-only: from scratch on memory, same steps as the router
     saved = fit(mlp(hi), MX, MY, STEPS_ROUTER)
 
-    E = lambda X: torch.stack([ex(X).softmax(1) for ex in experts], 1)  # (N,tasks,P)
+    _ec = {}
+    def E(X):  # (N,tasks,P) expert probabilities, computed once per input batch
+        if X.data_ptr() not in _ec:
+            with torch.no_grad(): _ec[X.data_ptr()] = torch.stack([ex(X).softmax(1) for ex in experts], 1)
+        return _ec[X.data_ptr()]
     def ours(X):
         tk = router(X).argmax(1); return tk * P + E(X)[torch.arange(len(X)), tk].argmax(1)
     def ours_soft(X):  # router probability x expert probability
@@ -122,7 +128,7 @@ for t in range(T):
     def ours_conf(X):
         with torch.no_grad(): pt = router_c(RC(X)).softmax(1)
         return (pt[:, :, None] * E(X)).flatten(1).argmax(1)
-    Xall = torch.cat(Xte[:hi]); Yall = torch.arange(hi).repeat_interleave(NTE)
+    acc(lambda X: X[:, 0], hi); Xall = _xte[hi]; Yall = torch.arange(hi).repeat_interleave(NTE)
     with torch.no_grad():
         rec["router_acc"] = (router(Xall).argmax(1) == Yall // P).float().mean().item()
         rec["router_fine_acc"] = (router_f(Xall).softmax(1).view(len(Xall), t + 1, P).sum(2).argmax(1) == Yall // P).float().mean().item()

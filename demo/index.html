@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doodle continual learning</title>
+<meta name="claude:search" content="An interactive demo where you teach two small neural networks to recognise doodles, two categories per lesson, and watch which one remembers earlier lessons. One is a plain network that keeps training; the other adds a frozen expert per lesson and a router rebuilt from saved drawings. You can draw your own doodle and see each network's guess, and a second section charts the same comparison over 100 lessons. Hand-drawn sketchbook look; a continual-learning or catastrophic-forgetting playground.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#17171a);--card:light-dark(#ffffff,#222226);--ink:light-dark(#1d1d1f,#efeee9);--mute:light-dark(#5d5d63,#a6a6ad);--line:light-dark(#d9d6cc,#3a3a40);
+--plain:light-dark(#d9480f,#ff8a5b);--ours:light-dark(#1c5fd4,#6ea2ff);--hi:light-dark(#ffe066,#7a6400);--froz:light-dark(#ecebe6,#2c2c31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Kalam,"Comic Sans MS",cursive;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(28px,4vw,40px)}h3{font-size:24px}
+p{margin:.4em 0;max-width:70ch}
+.band{padding:clamp(22px,3.5vw,52px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);font-size:17px}
+button,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:6px 14px;cursor:pointer}
+button.main{background:var(--ink);color:var(--bg);font-weight:800}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--ours);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px}
+.panel.plain{border-color:color-mix(in srgb,var(--plain) 55%,var(--line))}.panel.ours{border-color:color-mix(in srgb,var(--ours) 55%,var(--line))}
+.big{font:800 clamp(44px,7vw,72px)/1 "Nunito Sans",sans-serif}
+.plain .big{color:var(--plain)}.ours .big{color:var(--ours)}
+.small{font-size:14px;color:var(--mute)}
+.parts{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.part{border:2px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px;background:var(--froz)}
+.part.train{background:var(--hi);border-color:var(--ink)}
+.experts{display:flex;flex-wrap:wrap;gap:6px}
+.experts .part{flex:1 1 92px;text-align:center}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cat{font-size:13px;border-radius:999px;padding:3px 10px;border:1.5px solid var(--line)}
+.cat b{font-weight:800}
+.lessons{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.lesson{flex:none;border:2px dashed var(--line);border-radius:12px;padding:8px 10px;font-size:14px;min-width:120px}
+.lesson.done{border-style:solid;border-color:var(--ink)}.lesson.next{border-color:var(--ours);border-style:solid}
+.thumbs{display:flex;gap:3px;flex-wrap:wrap;margin-top:6px}
+.thumbs canvas{width:28px;height:28px;image-rendering:pixelated;border-radius:3px;background:#fff}
+.pad{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:700px){.pad{grid-template-columns:minmax(0,1fr)}}
+#draw{width:100%;max-width:300px;aspect-ratio:1;background:#fff;border:2px solid var(--ink);border-radius:14px;touch-action:none;cursor:crosshair}
+#seen{width:56px;height:56px;image-rendering:pixelated;background:#fff;border:1px solid var(--line);vertical-align:middle}
+.bars{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--ours)}
+.bar.pick span:first-child{font-weight:800}
+.answer{font:700 26px/1.2 Kalam,cursive;margin:4px 0}
+svg text{fill:var(--mute);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin:8px 0}
+.legend span::before{content:"";display:inline-block;width:18px;height:4px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:16px 0}
+.fig{border-top:4px solid var(--c,var(--ink));padding-top:8px}
+.fig .big{font-size:clamp(36px,5vw,52px);color:var(--c,var(--ink))}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+label{font-size:15px}
+input[type=range]{accent-color:var(--ours);min-height:44px;vertical-align:middle}
+.toggle{display:flex;gap:8px;align-items:center}
+.toggle input{width:22px;height:22px;accent-color:var(--plain)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>Teach two networks to recognise doodles</h1>
+  <p class="lede">Each lesson teaches two new categories with 10 real drawings each, then the drawings are thrown away. The plain network keeps training on whatever is newest. Ours adds a small frozen expert per lesson and rebuilds a router from a few saved drawings. Teach a few lessons and watch the quiz scores.</p>
+
+  <div class="lessons" id="lessons" aria-label="Lessons"></div>
+  <div class="row" style="margin:10px 0 18px">
+    <button class="main" id="teach">Teach next lesson</button>
+    <button id="teachAll">Teach all 12</button>
+    <button id="reset">Start over</button>
+    <label for="k">Saved drawings per category: <b id="kv">5</b></label>
+    <input type="range" id="k" min="1" max="10" value="5">
+    <span class="toggle"><input type="checkbox" id="replay"><label for="replay">Let the plain network practise on saved drawings too</label></span>
+  </div>
+  <p class="small" id="busy" aria-live="polite"></p>
+
+  <div class="grid">
+    <div class="panel plain">
+      <h3>Plain network</h3>
+      <div class="big" id="sPlain">–</div>
+      <div class="small">quiz score on everything taught so far</div>
+      <div class="parts" id="pPlain"></div>
+      <div class="cats" id="cPlain"></div>
+    </div>
+    <div class="panel ours">
+      <h3>Experts + router</h3>
+      <div class="big" id="sOurs">–</div>
+      <div class="small">quiz score on everything taught so far</div>
+      <div class="parts" id="pOurs"></div>
+      <div class="cats" id="cOurs"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <h3>Score after each lesson</h3>
+    <div class="legend"><span style="--c:var(--plain)">Plain network</span><span style="--c:var(--ours)">Experts + router</span></div>
+    <svg id="curve" width="100%" height="190" role="img" aria-label="Quiz score after each lesson for both networks"></svg>
+  </div>
+  <p class="small">The quiz is 20 drawings per category that neither network saw while learning. Yellow parts were trained in the latest lesson; grey parts are frozen. Drawings come from Google's Quick, Draw! dataset. All training happens in this page.</p>
+</div></section>
+
+<section class="band" style="background:var(--froz)"><div class="wrap">
+  <h2>Draw something and ask both</h2>
+  <p class="lede">Draw one of the taught categories, or pick a quiz drawing. The router scores each lesson, the expert for the top lesson names the drawing.</p>
+  <div class="pad" style="margin-top:14px">
+    <div>
+      <canvas id="draw" width="560" height="560" tabindex="0" aria-label="Drawing pad"></canvas>
+      <div class="row" style="margin-top:8px"><button class="main" id="ask">Ask both</button><button id="clear">Clear</button>
+        <span class="small">it sees <canvas id="seen" width="28" height="28"></canvas></span></div>
+      <div class="row" style="margin-top:8px"><button id="sample">Pick a quiz drawing</button></div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="panel plain"><h3>Plain network says</h3><div class="answer" id="aPlain">–</div><div class="bars" id="bPlain"></div></div>
+      <div class="panel ours"><h3>Experts + router</h3><div class="small">Router: which lesson is it from?</div><div class="bars" id="bRouter"></div>
+        <div class="small" style="margin-top:10px" id="eName">Expert says</div><div class="answer" id="aOurs">–</div></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap" id="long">
+  <h2 id="longTitle">100 lessons in a row</h2>
+  <p class="lede" id="longLede">Loading the results…</p>
+  <div class="figs" id="longFigs"></div>
+  <div class="legend" id="longLegend"></div>
+  <svg id="longCurve" width="100%" height="300" role="img" aria-label="Accuracy on all categories so far, over 100 lessons"></svg>
+  <div class="scroll" style="margin-top:16px"><table id="longTable"></table></div>
+  <p class="small" id="longNote"></p>
+</div></section>
+
+<script src="data.js"></script>
+<script src="model.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CATS = DEMO.cats, NC = CATS.length, PER = 30, TEACH = DEMO.teach;
+const IMG = B64(DEMO.img), FEAT = f16(B64(DEMO.feat));
+const base = makeBase(DEMO.w, f32(B64(DEMO.mean)), f32(B64(DEMO.std)));
+const feat = (c, j) => FEAT.subarray((c * PER + j) * 128, (c * PER + j + 1) * 128);
+const LESSONS = [[0,2],[3,4],[5,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,1]];
+const STEPS = 250;
+let S;
+function reset() {
+  S = { done: 0, plain: MLP(128, 128, NC, 7), experts: [], router: null, saved: [], hist: [], trainedNow: false };
+  draw();
+}
+function thumb(c, j) {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 28;
+  const g = cv.getContext("2d"), im = g.createImageData(28, 28), o = (c * PER + j) * 392;
+  for (let i = 0; i < 784; i++) { const q = i & 1 ? IMG[o + (i >> 1)] & 15 : IMG[o + (i >> 1)] >> 4, v = 255 - q * 17;
+    im.data.set([v, v, v, 255], i * 4); }
+  g.putImageData(im, 0, 0); return cv;
+}
+function taught() { return LESSONS.slice(0, S.done).flat(); }
+// --- training one lesson ---
+function teachOne() {
+  const L = LESSONS[S.done], k = +$("k").value, t = S.done;
+  const X = [], Y = [];
+  L.forEach((c, i) => { for (let j = 0; j < TEACH; j++) { X.push(feat(c, j)); Y.push(i); } });
+  // plain: same network, newest lesson only (optionally + saved drawings)
+  const PX = L.flatMap(c => Array.from({ length: TEACH }, (_, j) => feat(c, j))), PY = L.flatMap(c => Array(TEACH).fill(c));
+  // save k drawings per new category before the rest is thrown away
+  L.forEach(c => { for (let j = 0; j < k; j++) S.saved.push({ c, lesson: t, x: feat(c, j) }); });
+  if ($("replay").checked && S.saved.length) {
+    const old = S.saved.filter(s => s.lesson < t);
+    S.plain.train(PX.concat(old.map(s => s.x)), PY.concat(old.map(s => s.c)), STEPS);
+  } else S.plain.train(PX, PY, STEPS);
+  // ours: new expert for this lesson, trained then frozen
+  const e = MLP(128, 64, L.length, 100 + t); e.train(X, Y, STEPS); S.experts.push({ net: e, cats: L });
+  // router rebuilt from scratch on saved drawings of every lesson; it learns categories, lesson score = sum
+  const r = MLP(128, 128, NC, 200 + t); r.train(S.saved.map(s => s.x), S.saved.map(s => s.c), STEPS); S.router = r;
+  S.done++;
+  const q = quiz(); S.hist.push(q); S.trainedNow = true;
+}
+// --- predictions ---
+function predPlain(x) { const p = S.plain.probs(x), T = taught(); let best = T[0]; T.forEach(c => { if (p[c] > p[best]) best = c; }); return { c: best, p, T }; }
+function lessonScores(x) {
+  const p = S.router.probs(x);
+  return S.experts.map(e => e.cats.reduce((a, c) => a + p[c], 0));
+}
+function predOurs(x) {
+  const ls = lessonScores(x), tot = ls.reduce((a, b) => a + b, 0) || 1;
+  let best = -1, bc = 0, bl = 0;
+  S.experts.forEach((e, l) => { const pe = e.net.probs(x); e.cats.forEach((c, i) => { const v = ls[l] / tot * pe[i]; if (v > best) { best = v; bc = c; bl = l; } }); });
+  return { c: bc, lesson: bl, ls: ls.map(v => v / tot) };
+}
+function quiz() {
+  const T = taught(), per = {};
+  let a = 0, b = 0, n = 0;
+  T.forEach(c => { let pa = 0, pb = 0;
+    for (let j = TEACH; j < PER; j++) { const x = feat(c, j); if (predPlain(x).c === c) pa++; if (predOurs(x).c === c) pb++; }
+    per[c] = [pa / (PER - TEACH), pb / (PER - TEACH)]; a += pa; b += pb; n += PER - TEACH; });
+  return { plain: a / n, ours: b / n, per };
+}
+// --- drawing the page ---
+function draw() {
+  $("lessons").innerHTML = LESSONS.map((L, i) => `<div class="lesson ${i < S.done ? "done" : i === S.done ? "next" : ""}"><b>Lesson ${i + 1}</b><br>${L.map(c => esc(CATS[c])).join(" + ")}<div class="thumbs" data-l="${i}"></div></div>`).join("");
+  document.querySelectorAll(".thumbs").forEach(d => { const L = LESSONS[+d.dataset.l]; L.forEach(c => { for (let j = 0; j < 5; j++) d.appendChild(thumb(c, j)); }); });
+  $("teach").disabled = $("teachAll").disabled = S.done >= LESSONS.length;
+  const q = S.hist[S.hist.length - 1], now = S.trainedNow ? "train" : "";
+  $("sPlain").textContent = q ? Math.round(q.plain * 100) + "%" : "–";
+  $("sOurs").textContent = q ? Math.round(q.ours * 100) + "%" : "–";
+  $("pPlain").innerHTML = `<div class="part ${S.done ? now : ""}"><b>One network</b> · ${S.done ? "retrained in every lesson" + ($("replay").checked ? " on the newest drawings plus saved ones" : " on the newest drawings only") : "not trained yet"}</div><div class="part"><b>Shared base</b> · frozen, the same in both</div>`;
+  $("pOurs").innerHTML = `<div class="part ${S.done ? now : ""}"><b>Router</b> · ${S.done ? `rebuilt from scratch on ${S.saved.length} saved drawings` : "not built yet"}</div>
+    <div class="experts">${S.experts.length ? S.experts.map((e, i) => `<div class="part ${i === S.experts.length - 1 ? now : ""}">Expert ${i + 1}<br><span class="small">${i === S.experts.length - 1 && now ? "trained now, then frozen" : "frozen"}</span></div>`).join("") : '<div class="part">No experts yet</div>'}</div>
+    <div class="part"><b>Shared base</b> · frozen, the same in both</div>`;
+  const chips = (i, col) => q ? taught().map(c => { const v = q.per[c][i]; return `<span class="cat" style="background:color-mix(in srgb,var(${col}) ${Math.round(v * 70)}%,transparent)">${esc(CATS[c])} <b>${Math.round(v * 100)}%</b></span>`; }).join("") : "";
+  $("cPlain").innerHTML = chips(0, "--plain"); $("cOurs").innerHTML = chips(1, "--ours");
+  curve();
+}
+function curve() {
+  const svg = $("curve"), W = svg.clientWidth || 600, H = 190, l = 36, r = 10, t = 10, b = 26, n = LESSONS.length;
+  const X = i => l + (W - l - r) * i / (n - 1), Y = v => t + (H - t - b) * (1 - v);
+  let s = [0, .25, .5, .75, 1].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text>`).join("");
+  s += LESSONS.map((_, i) => `<text x="${X(i)}" y="${H - 6}" text-anchor="middle">${i + 1}</text>`).join("");
+  for (const [k, col] of [["plain", "--plain"], ["ours", "--ours"]]) {
+    const pts = S.hist.map((q, i) => `${X(i)},${Y(q[k])}`).join(" ");
+    s += `<polyline points="${pts}" fill="none" stroke="var(${col})" stroke-width="3.5" stroke-linejoin="round"/>` + S.hist.map((q, i) => `<circle cx="${X(i)}" cy="${Y(q[k])}" r="4" fill="var(${col})"/>`).join("");
+  }
+  svg.innerHTML = s;
+}
+const ro = new ResizeObserver(() => { curve(); longCurve(); }); ro.observe(document.body);
+function busy(msg) { $("busy").textContent = msg; }
+function teachNext(then) {
+  if (S.done >= LESSONS.length) return;
+  busy(`Training lesson ${S.done + 1}…`); $("teach").disabled = $("teachAll").disabled = true;
+  setTimeout(() => { teachOne(); draw(); busy(`Lesson ${S.done} taught.`); then && then(); }, 30);
+}
+$("teach").onclick = () => teachNext();
+$("teachAll").onclick = () => { const go = () => { if (S.done < LESSONS.length) teachNext(go); }; go(); };
+$("reset").onclick = () => { reset(); busy("Started over."); };
+$("k").oninput = () => { $("kv").textContent = $("k").value; };
+$("replay").onchange = () => { if (S.done) { reset(); busy("Changed how the plain network practises, so both started over."); } else draw(); };
+
+// --- drawing pad ---
+const cv = $("draw"), g = cv.getContext("2d"); let strokes = [], cur = null;
+function padReset() { g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); strokes = []; }
+function pos(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); cur = [pos(e)]; strokes.push(cur); });
+cv.addEventListener("pointermove", e => { if (!cur) return; const p = pos(e), q = cur[cur.length - 1]; cur.push(p);
+  g.strokeStyle = "#111"; g.lineWidth = 12; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(p[0], p[1]); g.stroke(); });
+addEventListener("pointerup", () => { cur = null; });
+function toPixels() { // like Quick, Draw!: fit the drawing's box into 28x28 with thick strokes
+  const pts = strokes.flat(); if (pts.length < 2) return null;
+  let x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
+  const sz = Math.max(x1 - x0, y1 - y0, 1), sc = 250 / sz, ox = 140 - (x0 + x1) / 2 * sc, oy = 140 - (y0 + y1) / 2 * sc;
+  const off = document.createElement("canvas"); off.width = off.height = 280; const o = off.getContext("2d");
+  o.fillStyle = "#000"; o.fillRect(0, 0, 280, 280); o.strokeStyle = "#fff"; o.lineWidth = 24; o.lineCap = o.lineJoin = "round";
+  strokes.forEach(s => { o.beginPath(); s.forEach((p, i) => i ? o.lineTo(p[0] * sc + ox, p[1] * sc + oy) : o.moveTo(p[0] * sc + ox, p[1] * sc + oy)); if (s.length === 1) o.lineTo(s[0][0] * sc + ox + .1, s[0][1] * sc + oy); o.stroke(); });
+  const d = o.getImageData(0, 0, 280, 280).data, px = new Float32Array(784);
+  for (let i = 0; i < 28; i++) for (let j = 0; j < 28; j++) { let s = 0; for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) s += d[((i * 10 + a) * 280 + j * 10 + b) * 4]; px[i * 28 + j] = Math.min(1, s / 100 / 255 * 1.15); }
+  return px;
+}
+function showSeen(px) { const s = $("seen").getContext("2d"), im = s.createImageData(28, 28);
+  for (let i = 0; i < 784; i++) { const v = 255 - Math.round(px[i] * 255); im.data.set([v, v, v, 255], i * 4); } s.putImageData(im, 0, 0); }
+function answer(x) {
+  if (!S.done) { $("aPlain").textContent = $("aOurs").textContent = "Teach a lesson first"; $("bPlain").innerHTML = $("bRouter").innerHTML = ""; return; }
+  const a = predPlain(x), b = predOurs(x);
+  $("aPlain").textContent = CATS[a.c];
+  const top = a.T.map(c => [c, a.p[c]]).sort((u, v) => v[1] - u[1]).slice(0, 4), tp = a.T.reduce((s, c) => s + a.p[c], 0);
+  $("bPlain").innerHTML = top.map(([c, v]) => `<div class="bar"><span>${esc(CATS[c])}</span><i style="width:${v / tp * 100}%;background:var(--plain)"></i><span>${Math.round(v / tp * 100)}%</span></div>`).join("");
+  $("bRouter").innerHTML = b.ls.map((v, l) => [v, l]).sort((u, w) => w[0] - u[0]).slice(0, 4).map(([v, l]) => `<div class="bar ${l === b.lesson ? "pick" : ""}"><span>Lesson ${l + 1}</span><i style="width:${v * 100}%"></i><span>${Math.round(v * 100)}%</span></div>`).join("");
+  $("eName").textContent = `Expert ${b.lesson + 1} (${LESSONS[b.lesson].map(c => CATS[c]).join(" or ")}) says`;
+  $("aOurs").textContent = CATS[b.c];
+}
+$("ask").onclick = () => { const px = toPixels(); if (!px) return; showSeen(px); answer(base(px)); };
+$("clear").onclick = padReset;
+$("sample").onclick = () => { const T = taught(); if (!T.length) { answer(null); return; }
+  const c = T[Math.floor(Math.random() * T.length)], j = TEACH + Math.floor(Math.random() * (PER - TEACH));
+  padReset(); const t = thumb(c, j); g.imageSmoothingEnabled = false; g.drawImage(t, 0, 0, cv.width, cv.height);
+  const px = new Float32Array(784), o = (c * PER + j) * 392; for (let i = 0; i < 784; i++) px[i] = (i & 1 ? IMG[o + (i >> 1)] & 15 : IMG[o + (i >> 1)] >> 4) * 17 / 255;
+  showSeen(px); answer(feat(c, j)); $("aPlain").title = $("aOurs").title = "This was a " + CATS[c]; busy(`That quiz drawing is a ${CATS[c]}.`); };
+padReset(); reset();
+
+// --- long run results ---
+let LR = null;
+const SER = [["big", "One big model (keeps all data)", "--mute"], ["ours_oracle", "Experts told the right lesson", "--hi2"], ["ours", "Experts + router", "--ours"], ["saved_only", "Network on saved drawings only", "--sv"], ["plain_replay", "Plain + practise on saved", "--pr"], ["plain", "Plain network", "--plain"]];
+document.documentElement.style.setProperty("--hi2", "light-dark(#2b8a3e,#69db7c)");
+document.documentElement.style.setProperty("--sv", "light-dark(#7048e8,#b197fc)");
+document.documentElement.style.setProperty("--pr", "light-dark(#e67700,#ffc078)");
+function longCurve() {
+  if (!LR) return; const svg = $("longCurve"), W = svg.clientWidth || 600, H = 300, l = 40, r = 12, t = 12, b = 28, n = LR.n;
+  const X = i => l + (W - l - r) * (i - 1) / (n - 1), Y = v => t + (H - t - b) * (1 - v);
+  let s = [0, .25, .5, .75, 1].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l - 6}" y="${Y(v) + 4}" text-anchor="end">${v * 100}%</text>`).join("");
+  s += [1, 20, 40, 60, 80, 100].filter(v => v <= n).map(v => `<text x="${X(v)}" y="${H - 8}" text-anchor="middle">${v}</text>`).join("");
+  for (const [k, , col] of SER) { const pts = LR.curve.filter(d => d[k] != null).map(d => `${X(d.task)},${Y(d[k])}`).join(" ");
+    s += `<polyline points="${pts}" fill="none" stroke="var(${col})" stroke-width="${k === "ours" ? 4 : 2.5}" stroke-linejoin="round" ${k === "big" ? 'stroke-dasharray="6 5"' : ""}/>`; }
+  svg.innerHTML = s;
+}
+fetch("results.json").then(r => r.json()).then(d => {
+  LR = d; $("longTitle").textContent = d.title; $("longLede").textContent = d.lede;
+  $("longFigs").innerHTML = d.figs.map(f => `<div class="fig" style="--c:var(${esc(f.c)})"><div class="big">${esc(f.v)}</div><div>${esc(f.l)}</div></div>`).join("");
+  $("longLegend").innerHTML = SER.map(([, n, c]) => `<span style="--c:var(${c})">${esc(n)}</span>`).join("");
+  $("longTable").innerHTML = `<tr>${d.table[0].map(h => `<th>${esc(h)}</th>`).join("")}</tr>` + d.table.slice(1).map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("");
+  $("longNote").textContent = d.note; longCurve();
+}).catch(() => { $("longLede").textContent = "The 100-lesson results are still running."; });
+}
+</script>
+</body>
+</html>

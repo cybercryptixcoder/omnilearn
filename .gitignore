@@ -4,3 +4,4 @@ weights/
 *.pth
 *.pt
 __pycache__/
+*.log
