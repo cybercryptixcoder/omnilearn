@@ -204,11 +204,11 @@ function renderTrace(r) {
   for (let i = 0; i < 784; i++) { const v = 255 - Math.round(Math.min(1, (r && r.img ? r.img[i] : 0)) * 255); im.data.set([v, v, v, 255], i * 4); }
   seen.putImageData(im, 0, 0);
   if (!S || !S.lessons.length) {
-    rows.innerHTML = `<div class="rempty">Nothing learned yet. Teach a lesson from the shelf below and this fills in.</div>`;
+    rows.dataset.keys = ""; rows.innerHTML = `<div class="rempty">Nothing learned yet. Teach a lesson from the shelf below and this fills in.</div>`;
     setAnswer(null); return;
   }
   if (!r || r.empty) {
-    rows.innerHTML = S.lessons.map(l => `<div class="row" style="--c:${colorOf(l.name)};--on:${onColor(colorOf(l.name))}"><div class="track"><div class="fill" style="width:0"></div></div><div class="pct">–</div><div class="drawer"><span class="lname">${esc(l.name)}</span><span class="verdict"></span></div></div>`).join("");
+ rows.dataset.keys = ""; rows.innerHTML = S.lessons.map(l => `<div class="row" style="--c:${colorOf(l.name)};--on:${onColor(colorOf(l.name))}"><div class="track"><div class="fill" style="width:0"></div></div><div class="pct">–</div><div class="drawer"><span class="lname">${esc(l.name)}</span><span class="verdict"></span></div></div>`).join("");
     setAnswer(null); return;
   }
   const lp = new Map(r.lessons.map(x => [x.lesson, x.p])), top = r.predict[0], win = top.lesson;
@@ -220,18 +220,29 @@ function renderTrace(r) {
     keep.add(win); shown = S.lessons.filter(l => keep.has(l.name)); others = S.lessons.filter(l => !keep.has(l.name));
   }
   const byLabel = new Map(r.predict.map(x => [x.label, x.p]));
-  let html = shown.map(l => {
-    const p = lp.get(l.name) || 0, c = colorOf(l.name), on = l.name === win;
-    let inner = `<span class="lname">${esc(l.name)}</span>`;
+  // update rows in place when the same lessons are shown, so the bars glide as you draw
+  const keys = shown.map(l => l.name).concat(others.length ? ["__others"] : []);
+  if (rows.dataset.keys !== JSON.stringify(keys)) {
+    rows.innerHTML = keys.map(k => { const c = k === "__others" ? "var(--ink3)" : colorOf(k);
+      return `<div class="row ${k === "__others" ? "other" : ""}" style="--c:${c};--on:${k === "__others" ? "#fff" : onColor(c)}"><div class="track"><div class="fill" style="width:0"></div></div><div class="pct"></div><div class="drawer"><span class="lname">${k === "__others" ? "" : esc(k)}</span><span class="verdict"></span><div class="cats"></div></div></div>`; }).join("");
+    rows.dataset.keys = JSON.stringify(keys);
+  }
+  const els = rows.children;
+  shown.forEach((l, i) => {
+    const el = els[i], p = lp.get(l.name) || 0, on = l.name === win;
+    el.classList.toggle("on", on);
+    el.querySelector(".fill").style.width = Math.max(.5, p * 100) + "%";
+    el.querySelector(".pct").textContent = pct(p);
+    el.querySelector(".verdict").textContent = on ? "" : p >= .15 ? "close second" : p < .02 ? "not this one" : "";
+    const cats = el.querySelector(".cats");
     if (on) {
-      const cs = l.labels.map(lb => [lb, byLabel.get(lb) || 0]).sort((a, b) => b[1] - a[1]);
-      inner += `<div class="cats">${cs.map(([lb, v], i) => `<div class="cat ${i ? "" : "top"}"><span class="n">${esc(lb)}</span><span class="b"><i style="width:${Math.min(100, v * 100)}%"></i></span><span class="v">${pct(v)}</span></div>`).join("")}</div>`;
-    } else inner += `<span class="verdict">${p >= .15 ? "close second" : p < .02 ? "not this one" : ""}</span>`;
-    return `<div class="row ${on ? "on" : ""}" style="--c:${c};--on:${onColor(c)}"><div class="track"><div class="fill" style="width:${Math.max(.5, p * 100)}%"></div></div><div class="pct">${pct(p)}</div><div class="drawer">${inner}</div></div>`;
-  }).join("");
-  if (others.length) { const p = others.reduce((a, l) => a + (lp.get(l.name) || 0), 0);
-    html += `<div class="row other"><div class="track"><div class="fill" style="width:${p * 100}%;--c:var(--ink3)"></div></div><div class="pct">${pct(p)}</div><div class="drawer"><span class="lname">${others.length} other lessons</span></div></div>`; }
-  rows.innerHTML = html;
+      const cs = l.labels.map(lb => [lb, byLabel.get(lb) || 0]).sort((a, b) => b[1] - a[1]), sig = cs.map(x => x[0]).join("|");
+      if (cats.dataset.sig !== sig) { cats.innerHTML = cs.map(([lb], k) => `<div class="cat ${k ? "" : "top"}"><span class="n">${esc(lb)}</span><span class="b"><i></i></span><span class="v"></span></div>`).join(""); cats.dataset.sig = sig; }
+      cs.forEach(([, v], k) => { const c = cats.children[k]; c.querySelector("i").style.width = Math.min(100, v * 100) + "%"; c.querySelector(".v").textContent = pct(v); });
+    } else if (cats.dataset.sig) { cats.innerHTML = ""; cats.dataset.sig = ""; }
+  });
+  if (others.length) { const el = els[shown.length], p = others.reduce((s, l) => s + (lp.get(l.name) || 0), 0);
+    el.querySelector(".fill").style.width = p * 100 + "%"; el.querySelector(".pct").textContent = pct(p); el.querySelector(".lname").textContent = `${others.length} other lessons`; }
   setAnswer(r);
 }
 function setAnswer(r) {

@@ -99,6 +99,8 @@ h3{font-family:var(--display);font-weight:800;font-variation-settings:"wdth" 108
 .row.other .drawer{background:none;border-left-color:var(--rule)}
 .row.other .lname{font-weight:500;color:var(--ink3)}
 .cats{display:grid;gap:3px;margin-top:6px}
+.row:not(.on) .cats{display:none}
+.row.on .verdict{display:none}
 .cat{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px;line-height:1.2}
 .cat .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cat .b{height:9px;background:color-mix(in srgb,var(--on) 25%,transparent);position:relative}
