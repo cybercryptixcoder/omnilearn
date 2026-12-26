@@ -5,11 +5,12 @@ accuracy after lesson 60 (look-alike = random at lesson 60, same 300 categories)
 the 300 lesson categories, means from 20 drawings each (cosine on normalised features). Route = nearest class mean (k=20)
 lands in the right lesson. Every base below is trained ONLY on the 45 base categories (or on made-up drawings).
 Validation split (eval/omnibench.py --split val, rows 1100-1199, seeds 0-2, both groupings, lesson 60): v1 48.4%,
-projector base (v1_d30k_mlp) 52.6%. So the gain holds off the test rows.
+projector base (v1_d30k_mlp) 52.6%; seed 0, both groupings: v1_mlp_2m 54.1%, res_mlp 57.7%. So the gains hold off the test rows.
 
 Full system (analytic head) at lessons 10 / 30 / 60, test rows, look-alike | random:
 - v1: 72.5 / 60.3 / 48.1 | 72.8 / 57.2 / 48.1
 - v1_mlp_2m: 77.0 / 66.2 / 53.8 | 76.8 / 62.5 / 53.8
+- res_mlp: 78.9 / 69.0 / 57.6 | 79.3 / 65.9 / 57.6  (old 'retrain one big MLP on everything' ceiling on v1: 50.4)
 
 | Base (all 240k weights, v1 layout unless noted) | NCM k=20 | Route look-alike | Route random | rf60 |
 |---|---|---|---|---|
@@ -22,9 +23,15 @@ Full system (analytic head) at lessons 10 / 30 / 60, test rows, look-alike | ran
 | v1 + projector, trained twice as long (2M drawings seen) | 38.7% | 47.6% | 39.6% | **53.8%** |
 | v1 + projector, + instance discrimination on real drawings | 30.8% | 40.3% | 31.8% | 46.0% |
 | v1 + projector, + made-up categories | 31.7% | 41.2% | 32.8% | 47.7% |
+| **residual net (776k weights, 65M multiply-adds) + projector, 1.5M drawings seen** | **42.5%** | **51.2%** | **43.4%** | **57.6%** |
 | v1 and the projector base side by side (256 numbers, 2x compute) | 38.0% | 47.2% | 39.0% | 53.6% (look-alike) |
 
-**Current best drop-in: `v1_mlp_2m`** (same files pattern as below, `*_v1_mlp_2m*`; node check max diff 6e-6, ~51 ms per drawing).
+**Best overall: `res_mlp`** (residual base, `lib.py` class ResBase(widths=(32,64,128), blocks=(1,1,2), dim=128); files `weights/res_mlp.pt`,
+`weights/base_res_mlp_state.pt`, `weights/feat_norm_res_mlp.pt`, `feats/res_mlp.pt`, browser graph `export/base_res_mlp.json`
+in integrator/export_graph.py format (node check with engine.js makeGraphBase: max diff 0.0024 after float16 + BN folding,
+~160 ms per drawing in node while training ran alongside). 2 MB of weights.
+
+**Best drop-in with v1's exact layout and cost: `v1_mlp_2m`** (same files pattern as below, `*_v1_mlp_2m*`; node check max diff 6e-6, ~51 ms per drawing).
 
 Also available: `weights/v1_d30k_mlp.pt` (dict cfg/state/norm), `weights/base_v1_d30k_mlp_state.pt` (same keys as
 omnilearn src/common.py Base: c1-c4), `weights/feat_norm_v1_d30k_mlp.pt` {mean,std}, `feats/v1_d30k_mlp.pt`

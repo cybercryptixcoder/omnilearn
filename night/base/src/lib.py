@@ -30,6 +30,10 @@ class Block(nn.Module):
         super().__init__(); s.a = ConvBN(c, c); s.b = ConvBN(c, c)
     def forward(s, x): return F.relu(x + s.b(F.relu(s.a(x))))
 
+class Pool2(nn.Module):
+    """2x2 max pool written as F.max_pool2d so integrator/export_graph.py (torch.fx) can export it."""
+    def forward(s, x): return F.max_pool2d(x, 2)
+
 class ResBase(nn.Module):
     """Browser-sized residual doodle net. widths per stage (28, 14, 7), blocks per stage, out dim."""
     def __init__(s, widths=(32, 64, 128), blocks=(1, 1, 2), dim=128):
@@ -37,7 +41,7 @@ class ResBase(nn.Module):
         s.widths, s.blocks, s.dim = widths, blocks, dim
         L = [ConvBN(1, widths[0]), nn.ReLU()]
         for i, (w, nb) in enumerate(zip(widths, blocks)):
-            if i > 0: L += [nn.MaxPool2d(2), ConvBN(widths[i - 1], w), nn.ReLU()]
+            if i > 0: L += [Pool2(), ConvBN(widths[i - 1], w), nn.ReLU()]
             L += [Block(w) for _ in range(nb)]
         s.body = nn.Sequential(*L)
         s.proj = nn.Linear(widths[-1], dim) if dim != widths[-1] else None
