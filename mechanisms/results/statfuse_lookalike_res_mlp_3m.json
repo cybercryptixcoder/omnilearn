@@ -1,0 +1,92 @@
+{
+ "lookalike": [
+  {
+   "lesson": 1,
+   "acc": 0.9213333129882812,
+   "acc_first_lesson": 0.9213333129882812,
+   "learn_s": 1.168896198272705,
+   "router_acc": 1.0,
+   "saved_rows": 0,
+   "summary_floats": 19216,
+   "drawings_equivalent": 185.6,
+   "params": 17157
+  },
+  {
+   "lesson": 5,
+   "acc": 0.802133321762085,
+   "acc_first_lesson": 0.8573333621025085,
+   "learn_s": 0.36156320571899414,
+   "router_acc": 0.896399974822998,
+   "saved_rows": 0,
+   "summary_floats": 63056,
+   "drawings_equivalent": 759.4,
+   "params": 85785
+  },
+  {
+   "lesson": 10,
+   "acc": 0.798466682434082,
+   "acc_first_lesson": 0.8273333311080933,
+   "learn_s": 0.3652949333190918,
+   "router_acc": 0.8860666751861572,
+   "saved_rows": 0,
+   "summary_floats": 117856,
+   "drawings_equivalent": 1476.7,
+   "params": 171570
+  },
+  {
+   "lesson": 20,
+   "acc": 0.753333330154419,
+   "acc_first_lesson": 0.7833333611488342,
+   "learn_s": 0.36956000328063965,
+   "router_acc": 0.8200333118438721,
+   "saved_rows": 0,
+   "summary_floats": 227456,
+   "drawings_equivalent": 2911.2,
+   "params": 343140
+  },
+  {
+   "lesson": 30,
+   "acc": 0.7236444354057312,
+   "acc_first_lesson": 0.7646666765213013,
+   "learn_s": 0.31551480293273926,
+   "router_acc": 0.7783555388450623,
+   "saved_rows": 0,
+   "summary_floats": 337056,
+   "drawings_equivalent": 4345.7,
+   "params": 514710
+  },
+  {
+   "lesson": 40,
+   "acc": 0.6872166395187378,
+   "acc_first_lesson": 0.7386666536331177,
+   "learn_s": 0.33444690704345703,
+   "router_acc": 0.7353666424751282,
+   "saved_rows": 0,
+   "summary_floats": 446656,
+   "drawings_equivalent": 5780.3,
+   "params": 686280
+  },
+  {
+   "lesson": 50,
+   "acc": 0.6630799770355225,
+   "acc_first_lesson": 0.7086666822433472,
+   "learn_s": 0.3782336711883545,
+   "router_acc": 0.7086266875267029,
+   "saved_rows": 0,
+   "summary_floats": 556256,
+   "drawings_equivalent": 7214.8,
+   "params": 857850
+  },
+  {
+   "lesson": 60,
+   "acc": 0.6367999911308289,
+   "acc_first_lesson": 0.699999988079071,
+   "learn_s": 0.31383538246154785,
+   "router_acc": 0.684066653251648,
+   "saved_rows": 0,
+   "summary_floats": 665856,
+   "drawings_equivalent": 8649.4,
+   "params": 1029420
+  }
+ ]
+}

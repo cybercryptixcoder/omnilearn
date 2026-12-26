@@ -8,6 +8,8 @@ everything the learner keeps, weights included.
 
 ## Headline
 
+**Summary (14:00 UTC): on frozen features the best fair learner sits 1.4 points under retrain-everything without copies (60.1 vs 61.6 on v1_mlp_2m) and about 2 points under it with copies (61.5 vs 63.5). It leads every same-memory method by 11-13 points.**
+
 **One compact Gaussian per category, in a square-root space, plus the frozen lesson experts, beats the statistics
 head by +6.4 points at lesson 60 (54.4% vs 48.0%, 3 seeds) while keeping no drawings and about 60% of the statistics
 head's memory (29 drawings' worth per category).** The gap grows with every lesson (table below). It sits 1.4 points
@@ -80,6 +82,38 @@ random: 3 seeds (base v1_mlp_2m, test rows)
 Tuned retrain-everything network on this base (eval stream): **61.6%** at lesson 60. Lookalike 61.3 ± 0.1 is 0.3 under
 it; random 60.8 is 0.8 under. Caveat: the retrain-everything network was not given varied copies; with them it would
 likely rise too. Statistics head on this base: 53.9%.
+
+
+**8 copies instead of 4** (validation 61.9 vs 61.7; then test rows, 3 seeds):
+
+lookalike: 3 seeds (base v1_mlp_2m, test rows)
+| lesson | statistics head | Gaussians + experts | copies: Gaussians | **copies: Gaussians + experts** |
+|---|---|---|---|---|
+| 1 | 91.5 ±0.6 | 91.7 ±0.2 | 91.3 ±0.5 | 91.8 ±0.4 |
+| 10 | 75.7 ±2.5 | 76.6 ±2.5 | 76.7 ±2.0 | 77.5 ±2.2 |
+| 20 | 69.0 ±1.4 | 71.6 ±1.1 | 72.0 ±1.0 | 72.7 ±1.0 |
+| 30 | 64.6 ±2.0 | 68.3 ±1.9 | 68.9 ±1.8 | 69.5 ±1.8 |
+| 40 | 59.7 ±1.2 | 64.5 ±1.3 | 65.2 ±1.1 | 65.8 ±1.1 |
+| 50 | 56.8 ±0.5 | 62.4 ±0.6 | 63.2 ±0.6 | 63.7 ±0.6 |
+| 60 | 53.9 ±0.1 | 60.1 ±0.0 | 61.0 ±0.0 | 61.5 ±0.0 |
+
+random: 3 seeds (base v1_mlp_2m, test rows)
+| lesson | statistics head | Gaussians + experts | copies: Gaussians | **copies: Gaussians + experts** |
+|---|---|---|---|---|
+| 1 | 94.6 ±1.3 | 94.5 ±0.9 | 94.5 ±0.9 | 94.8 ±1.0 |
+| 10 | 78.4 ±2.5 | 79.1 ±2.5 | 79.8 ±2.3 | 80.0 ±2.4 |
+| 20 | 70.5 ±2.0 | 72.9 ±1.9 | 73.8 ±1.9 | 74.0 ±1.9 |
+| 30 | 64.7 ±1.8 | 68.2 ±1.8 | 69.3 ±1.9 | 69.5 ±1.9 |
+| 40 | 59.7 ±0.5 | 64.2 ±0.5 | 65.4 ±0.5 | 65.5 ±0.5 |
+| 50 | 56.6 ±0.6 | 61.8 ±0.7 | 63.0 ±0.7 | 63.2 ±0.8 |
+| 60 | 53.9 ±0.1 | 59.7 ±0.0 | 61.0 ±0.0 | 61.1 ±0.0 |
+
+**Eval stream's check (12:27 UTC):** the 4-copy result reproduces (61.3 / 60.8), but the retrain-everything network
+given the same 5 views rises to **63.5%**, so with copies the gap to the ceiling is 2.2 points (8 copies: about 2.0),
+not smaller. Same-memory replay with the copies gets 48.4%, so the lead at equal memory is about 13 points.
+Cost per answer: 5 base passes (4 copies) or 9 (8 copies) instead of 1, so **not recommended for the app**.
+For the app keep the plain version: 60.1 / 59.7% at lesson 60, 1 base pass + 300 Gaussian scores per answer
+(about 5 MFLOP, a few ms in JS), 29 drawings' worth of memory per category, no drawings kept.
 
 ## Main result: lesson-by-lesson curves (test rows, mean ± spread over seeds)
 
