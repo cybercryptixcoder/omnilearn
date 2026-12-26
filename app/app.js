@@ -278,10 +278,9 @@ function setAnswer(r) {
     why.textContent = S && S.lessons.length ? "Draw something, or press Quiz me." : "It hasn't been taught anything.";
     $("plainWord").textContent = "…"; $("plainWhy").textContent = PLAIN_WHY;
     $("replayWord").textContent = "…"; $("replayWhy").textContent = REPLAY_WHY;
-    $("fb").hidden = true; $("alt").hidden = true; return;
+    $("fb").hidden = true; return;
   }
   const top = r.predict[0], c = colorOf(top.lesson);
-  const alt = $("alt"); if (r.memory) { alt.hidden = false; alt.innerHTML = `For comparison, the closed-form memory says <b>${esc(r.memory.label)}</b>.`; } else alt.hidden = true;
   ans.classList.remove("idle"); ans.style.setProperty("--c", c); ans.style.setProperty("--on", onColor(c));
   if (w.textContent !== top.label) { w.textContent = top.label; ans.classList.remove("pop"); void ans.offsetWidth; ans.classList.add("pop"); }
   w.className = "word"; requestAnimationFrame(() => { fit(w, innerWidth < 640 ? 54 : 66, 22); fit($("plainWord"), 30, 16); fit($("replayWord"), 30, 16); });

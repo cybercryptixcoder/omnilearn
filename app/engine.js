@@ -314,7 +314,8 @@
   async function load(data, opt = {}) {
     const Dm = opt.D || 1024, MODE = opt.mode || "ridge", LAMBDA = opt.lambda || (MODE === "lda" ? 1 : (K => 300 / Math.sqrt(K))), REF_N = opt.refN || 150, TEMP = opt.temp || 18;
     const mean = f32(B64(data.mean)), std = f32(B64(data.std)), dim = data.dim || 128;
-    let HEAD = opt.head || "gauss"; const GTEMP = opt.gaussTemp || 0.3, GW = opt.gaussWeight == null ? 0.5 : opt.gaussWeight, EW = opt.expertWeight == null ? 2 : opt.expertWeight;
+    let HEAD = opt.head || "gauss"; const RIDGE = opt.ridge === true || HEAD === "ridge"; // the closed-form ridge memory is an optional comparison, off by default (not part of omnilearn)
+    const GTEMP = opt.gaussTemp || 0.3, GW = opt.gaussWeight == null ? 0.5 : opt.gaussWeight, EW = opt.expertWeight == null ? 2 : opt.expertWeight;
     let gh = GaussHead({ dim, mean, std }); const experts = new Map(); // lesson name -> {net, labels}
     const baseFeatures = data.base.ops ? makeGraphBase(data.base, mean, std) : makeBase(data.base, mean, std);
     const nc = data.cats.length;
@@ -331,17 +332,17 @@
       return h;
     }
     // memory: upper triangle of G, plus per-category sums. Nothing else about past drawings is kept.
-    const G = new Float64Array(Dm * Dm);
+    const G = RIDGE ? new Float64Array(Dm * Dm) : null;
     let classes = [], lessons = [], W = null, bias = null, updates = 0, drawingsSeen = 0, plainSlots = 0; // W: Dm x K (row-major by j then k)
     let plain = PlainNet(dim, 128, 512, 7);
-    // fair rival: an ordinary network that keeps SAVED drawings (REPLAY_K per category, about the same memory as
+    // fair rival: an ordinary network that keeps SAVED drawings (REPLAY_K per category, the same stored numbers as
     // omnilearn's summaries + experts) and practises on them alongside every new lesson
     const REPLAY_K = opt.replayK || 93; let replay = PlainNet(dim, 128, 512, 11), saved = []; const rr = rng(99);
     const listeners = [];
     function emit(ev) { for (const f of listeners) try { f(ev); } catch (e) { } }
 
     function addToMemory(H, w, sign = 1) { // H: array of Float64Array(Dm); G += sign*w*sum h h^T (upper triangle)
-      const n = H.length, s = sign * w;
+      if (!G) return; const n = H.length, s = sign * w;
       for (let a = 0; a < n; a++) {
         const h = H[a], nz = []; for (let j = 0; j < Dm; j++) if (h[j] !== 0) nz.push(j);
         const m = nz.length, vals = new Float64Array(m); for (let q = 0; q < m; q++) vals[q] = h[nz[q]] * s;
@@ -349,7 +350,7 @@
       }
     }
     function solve() {
-      const K = classes.length; if (!K) { W = null; return; }
+      const K = classes.length; if (!K || !RIDGE) { W = null; return; }
       const A = new Float64Array(Dm * Dm), lam = typeof LAMBDA === "function" ? LAMBDA(K) : LAMBDA;
       for (let i = 0; i < Dm; i++) { const ri = i * Dm; for (let j = i; j < Dm; j++) { const v = G[ri + j]; A[ri + j] = v; A[j * Dm + i] = v; } A[ri + i] += lam; }
       W = new Float32Array(Dm * K); bias = new Float32Array(K);
@@ -377,12 +378,11 @@
       const plainX = [], plainY = [];
       for (const it of items) {
         let c = classes.find(c => c.label === it.label);
-        if (!c) { c = { label: it.label, lesson: lessonName, sum: new Float64Array(Dm), n: 0, wn: 0, w: 0, source: lesson.source, images: [], pi: plainSlots++ }; classes.push(c); }
-        const H = it.feats.map(expand), w = REF_N / Math.max(H.length, 1) * (o.weight || 1); // every category counts the same
-        addToMemory(H, w);
-        for (const h of H) for (let j = 0; j < Dm; j++) c.sum[j] += w * h[j];
-        c.n += H.length; c.wn += w * H.length; c.w = w; if (it.images) c.images.push(...it.images.slice(0, 8));
-        lesson.labels.push(it.label); lesson.examples += H.length; drawingsSeen += H.length;
+        if (!c) { c = { label: it.label, lesson: lessonName, sum: RIDGE ? new Float64Array(Dm) : null, n: 0, wn: 0, w: 0, source: lesson.source, images: [], pi: plainSlots++ }; classes.push(c); }
+        const nf = it.feats.length, w = REF_N / Math.max(nf, 1) * (o.weight || 1); // every category counts the same
+        if (RIDGE) { const H = it.feats.map(expand); addToMemory(H, w); for (const h of H) for (let j = 0; j < Dm; j++) c.sum[j] += w * h[j]; }
+        c.n += nf; c.wn += w * nf; c.w = w; if (it.images) c.images.push(...it.images.slice(0, 8));
+        lesson.labels.push(it.label); lesson.examples += nf; drawingsSeen += nf;
         for (const f of it.feats) { plainX.push(f); plainY.push(c.pi); }
         if (o.yield) await new Promise(r => setTimeout(r, 0));
       }
@@ -414,12 +414,12 @@
     }
     function headProbs(f, head = HEAD) { return head === "gauss" ? softmax(gaussScores(f), GTEMP) : softmax(scores(f), TEMP); }
     function predict(f, top = 5, head = HEAD) {
-      if (!W) return [];
+      if (!classes.length || (head !== "gauss" && !W)) return [];
       const p = headProbs(f, head);
       return p.map((v, k) => ({ label: classes[k].label, lesson: classes[k].lesson, p: v, k })).sort((a, b) => b.p - a.p).slice(0, top);
     }
     function lessonScores(f, head = HEAD) {
-      if (!W) return [];
+      if (!classes.length || (head !== "gauss" && !W)) return [];
       const p = headProbs(f, head), m = new Map();
       p.forEach((v, k) => m.set(classes[k].lesson, (m.get(classes[k].lesson) || 0) + v));
       return [...m].map(([lesson, p]) => ({ lesson, p })).sort((a, b) => b.p - a.p);
@@ -437,7 +437,7 @@
     // exact unlearning: subtract that category's contribution (needs its drawings again; the app re-reads them)
     function forget(label, feats) {
       const ci = classes.findIndex(c => c.label === label); if (ci < 0) return false;
-      const c = classes[ci]; addToMemory(feats.map(expand), c.w, -1);
+      const c = classes[ci]; if (RIDGE) addToMemory(feats.map(expand), c.w, -1);
       gh.forget(label); saved = saved.filter(x => x.y !== c.pi); classes.splice(ci, 1); for (const l of lessons) l.labels = l.labels.filter(x => x !== label);
       lessons = lessons.filter(l => l.labels.length); solve(); updates++; emit({ type: "forget", label }); return true;
     }
@@ -468,7 +468,7 @@
           for (const p of packs) { const j = p.labels.indexOf(label); if (j >= 0) feats = p.quizFeats[j]; }
           if (!feats) { const c = classes[ci]; if (c.quiz) feats = c.quiz; else continue; }
           for (const f of feats) {
-            row.n++; if (predict(f, 1)[0].k === ci) row.omni++; if (opt.quizBoth) { row.ridge = (row.ridge || 0) + (predict(f, 1, "ridge")[0].k === ci ? 1 : 0); }
+            row.n++; if (predict(f, 1)[0].k === ci) row.omni++; if (opt.quizBoth && RIDGE) { row.ridge = (row.ridge || 0) + (predict(f, 1, "ridge")[0].k === ci ? 1 : 0); }
             const pp = plain.probs(f); let b = 0; for (let k = 1; k < pp.length; k++) if (pp[k] > pp[b]) b = k; if (b === classes[ci].pi) row.plain++;
             const rp = replay.probs(f); let b2 = 0; for (let k = 1; k < rp.length; k++) if (rp[k] > rp[b2]) b2 = k; if (b2 === classes[ci].pi) row.replay = (row.replay || 0) + 1;
           }
@@ -486,10 +486,10 @@
       const opts = variations ? JITTER.slice(0, nJitter) : [{}];
       return opts.map(o => { const img = rasterize(strokes, o); return { img, f: baseFeatures(img) }; });
     }
-    function reset() { G.fill(0); gh = GaussHead({ dim, mean, std }); experts.clear(); plainSlots = 0; plain = PlainNet(dim, 128, 512, 7); replay = PlainNet(dim, 128, 512, 11); saved = []; classes = []; lessons = []; W = null; updates = 0; drawingsSeen = 0; emit({ type: "reset" }); }
+    function reset() { if (G) G.fill(0); gh = GaussHead({ dim, mean, std }); experts.clear(); plainSlots = 0; plain = PlainNet(dim, 128, 512, 7); replay = PlainNet(dim, 128, 512, 11); saved = []; classes = []; lessons = []; W = null; updates = 0; drawingsSeen = 0; emit({ type: "reset" }); }
     return {
       dim, D: Dm, lambda: LAMBDA, packs, rasterize, features: baseFeatures, drawingFeatures, expand,
-      jitterCount: () => nJitter, head: () => HEAD, setHead: h => { HEAD = h; }, gaussStoredNumbers: () => gh.storedNumbers(),
+      jitterCount: () => nJitter, head: () => HEAD, setHead: h => { if (h === "gauss" || RIDGE) HEAD = h; }, ridgeHeld: RIDGE, gaussStoredNumbers: () => gh.storedNumbers(),
       teach, teachPack, predict, lessonScores, replayPredict, replayKept: () => saved.length, replayK: REPLAY_K, plainPredict, quiz, forget, forgetPackLabel, reset,
       on: f => listeners.push(f),
       lessons: () => lessons.slice(), classes: () => classes.map(c => ({ label: c.label, lesson: c.lesson, n: c.n, source: c.source, images: c.images })),
@@ -497,7 +497,7 @@
         const omniNumbers = gh.storedNumbers() + expertNums;
         return { classes: classes.length,
         omniNumbers, omniDrawingsWorth: omniNumbers * 4 / 784, replayKeptDrawings: saved.length, replayNumbers: saved.length * dim, replayK: REPLAY_K, lessons: lessons.length, updates, drawingsSeen, drawingsKept: 0,
-        memoryBytes: (Dm * (Dm + 1) / 2 + Dm * classes.length) * 8, D: Dm }; }
+        ridgeBytes: RIDGE ? (Dm * (Dm + 1) / 2 + Dm * classes.length) * 8 : 0, memoryBytes: omniNumbers * 4, D: Dm }; }
     };
   }
   const API = { load, rasterize, unpack4 };
