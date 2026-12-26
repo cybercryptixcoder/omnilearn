@@ -349,3 +349,7 @@ h3{font-family:var(--display);font-weight:800;font-variation-settings:"wdth" 108
 .anscol .rivals .plain{grid-column:auto}
 .maps .mapt{min-height:30px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .mapseg{margin-top:8px;display:inline-flex}
+.ans .think{opacity:0;transition:opacity .15s}
+.ans.thinking .think{opacity:.8}
+.ans.thinking .word{opacity:.55;transition:opacity .15s}
+@media (prefers-reduced-motion:reduce){.ans .think,.ans.thinking .word{transition:none}}

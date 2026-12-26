@@ -3,16 +3,16 @@
  "proof2": {
   "lookalike": {
    "final": {
-    "label": "omnilearn: summaries + lesson experts, newest base, no drawings kept (memory = 29 drawings per category)",
+    "label": "omnilearn: summaries + lesson experts, residual base, no drawings kept (memory = 29 drawings per category)",
     "acc": {
-     "1": 91.9,
-     "5": 78.7,
-     "10": 77.6,
-     "20": 72.7,
-     "30": 69.8,
-     "40": 65.9,
-     "50": 63.1,
-     "60": 60.1
+     "1": 92.0,
+     "5": 80.1,
+     "10": 79.7,
+     "20": 75.0,
+     "30": 72.2,
+     "40": 68.7,
+     "50": 66.1,
+     "60": 63.4
     }
    },
    "ridge": {
@@ -75,25 +75,38 @@
     }
    },
    "replay_same_memory": {
-    "label": "network practising on 44 saved drawings per category (same memory), newest base",
+    "label": "network practising on 44 saved drawings per category (same memory), v1-size base",
     "acc": {
      "30": 57.2,
      "60": 48.1
+    }
+   },
+   "final_v1size": {
+    "label": "omnilearn on the v1-size base (same cost as the first base)",
+    "acc": {
+     "1": 91.9,
+     "5": 78.7,
+     "10": 77.6,
+     "20": 72.7,
+     "30": 69.8,
+     "40": 65.9,
+     "50": 63.1,
+     "60": 60.1
     }
    }
   },
   "random": {
    "final": {
-    "label": "omnilearn: summaries + lesson experts, newest base, no drawings kept (memory = 29 drawings per category)",
+    "label": "omnilearn: summaries + lesson experts, residual base, no drawings kept (memory = 29 drawings per category)",
     "acc": {
-     "1": 94.7,
-     "5": 80.7,
-     "10": 77.5,
-     "20": 70.9,
-     "30": 66.1,
-     "40": 63.9,
-     "50": 61.1,
-     "60": 59.7
+     "1": 95.6,
+     "5": 82.8,
+     "10": 79.3,
+     "20": 73.4,
+     "30": 68.8,
+     "40": 66.8,
+     "50": 64.4,
+     "60": 62.9
     }
    },
    "ridge": {
@@ -156,18 +169,36 @@
     }
    },
    "replay_same_memory": {
-    "label": "network practising on 44 saved drawings per category (same memory), newest base",
+    "label": "network practising on 44 saved drawings per category (same memory), v1-size base",
     "acc": {
      "60": 48.1
+    }
+   },
+   "final_v1size": {
+    "label": "omnilearn on the v1-size base (same cost as the first base)",
+    "acc": {
+     "1": 94.7,
+     "5": 80.7,
+     "10": 77.5,
+     "20": 70.9,
+     "30": 66.1,
+     "40": 63.9,
+     "50": 61.1,
+     "60": 59.7
     }
    }
   }
  },
  "proof2_ceiling": {
-  "label": "one network retrained on every drawing at once, newest base (breaks the rules: keeps all 1,200 drawings per category)",
+  "label": "one network retrained on every drawing at once, residual base (breaks the rules: keeps all 1,200 drawings per category)",
   "acc": {
-   "30": 70.8,
-   "60": 61.6
+   "60": 66.0
+  },
+  "v1size": {
+   "acc": {
+    "30": 70.8,
+    "60": 61.6
+   }
   }
  },
  "proof3": {
@@ -178,29 +209,29 @@
    "Spoken digits"
   ],
   "final": {
-   "label": "omnilearn: summaries + one expert per skill, newest base, no examples kept",
-   "acc": 92.2,
+   "label": "omnilearn: summaries + one expert per skill, residual base, no examples kept",
+   "acc": 92.7,
    "per_skill": [
-    98.3,
-    85.9,
-    94.0,
-    76.0
+    98.8,
+    86.0,
+    94.6,
+    81.3
    ],
    "after_each": [
-    98.5,
-    92.2,
-    92.7,
-    92.2
+    98.8,
+    92.6,
+    93.1,
+    92.7
    ]
   },
   "ceiling": {
    "label": "one network retrained on all four skills at once, same base (breaks the rules)",
-   "acc": 93.0,
+   "acc": 93.2,
    "per_skill": [
     98.4,
-    87.8,
+    87.9,
     94.3,
-    78.7
+    80.7
    ]
   },
   "old": {

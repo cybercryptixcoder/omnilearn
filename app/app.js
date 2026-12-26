@@ -5,7 +5,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const pct = v => v > .995 && v < 1 ? ">99%" : Math.round(v * 100) + "%";
 const pctw = v => v > .995 && v < 1 ? "over 99%" : Math.round(v * 100) + "%";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const DATA_FILE = "app_data.js", DATA_BYTES = 7962025;
+const DATA_FILE = "app_data.js", DATA_BYTES = 9390873;
 const PACK_COLORS = ["#E5482B", "#C98B1E", "#128C8C", "#8E2A3E", "#2457C9", "#6EB7E6", "#F4B400", "#3FAE5A", "#8A5A3B",
   "#B9CF3C", "#3D3F9E", "#CF3F8A", "#F27E2A", "#EFA9A0", "#5B6B82", "#2F6E4E", "#8E6BD1", "#22B5C9"];
 const OWN_COLORS = ["#E0457B", "#1F9E89", "#B5651D", "#5B8DEF", "#9C6ADE", "#D9A21B", "#4C9A2A"];
@@ -136,23 +136,27 @@ function onMeasured(entry) {
 function renderMeasuring() { const el = $("measuring"); if (el) el.hidden = !examPending, el.textContent = examPending ? `Measuring the quiz for the newest version${examPending > 1 ? `s (${examPending} to go)` : ""}…` : ""; }
 
 /* ---------- live seeing ---------- */
-let seeDirty = false, seeBusy = false, lastSeeAt = 0, lastInteract = 0;
+let seeDirty = false, seeBusy = false, lastSeeAt = 0, lastInteract = 0, seeMs = 0, penDown = false, thinkT = 0;
+// how long the base takes on this device: when it is slow, a drawing is only looked at when the pen lifts
+const slowBase = () => seeMs > 60;
+function thinking(on) { clearTimeout(thinkT); if (on) thinkT = setTimeout(() => $("ans").classList.add("thinking"), 120); else $("ans").classList.remove("thinking"); }
 function requestSee() { seeDirty = true; pump(); }
 async function pump() {
   if (seeBusy || !seeDirty) return;
+  if (penDown && slowBase() && mode !== "quiz") return; // wait for the pen to lift
   const wait = 70 - (performance.now() - lastSeeAt); if (wait > 0) { setTimeout(pump, wait); return; }
   seeDirty = false; seeBusy = true;
   try {
     let r; const qi = mode === "quiz" ? quizItem : null, ver = S ? S.version : 0;
     if (qi) { lastSeeAt = performance.now(); r = await call("seeQuiz", qi.pi, qi.j, qi.k); r.img = qi.img; }
-    else if (pad.strokes.length) { lastSeeAt = performance.now(); r = await call("seeStrokes", pad.strokes.map(s => s.slice())); }
+    else if (pad.strokes.length) { lastSeeAt = performance.now(); thinking(true); r = await call("seeStrokes", pad.strokes.map(s => s.slice())); const d = performance.now() - lastSeeAt; seeMs = seeMs ? seeMs * .7 + d * .3 : d; }
     else r = { empty: true, blank: true };
     r.qi = qi;
     // drop a stale answer: the quiz doodle changed, or the drawing was cleared, while this one was being worked out
     const stale = (mode === "quiz" ? quizItem : null) !== qi || (!qi && !r.empty && !pad.strokes.length);
     if (!stale) { lastSee = r; renderTrace(r); } else seeDirty = true;
   } catch (e) { console.error(e); }
-  seeBusy = false; if (seeDirty) pump();
+  thinking(false); seeBusy = false; if (seeDirty) pump();
 }
 
 /* ---------- state ---------- */
@@ -432,7 +436,7 @@ function renderMaps() {
 
 /* ---------- the long tests (run elsewhere, loaded from results.json) ---------- */
 let LR = null, LG = "lookalike";
-const LSER = [["final", "omnilearn", "main", "omnilearn"], ["ridge", "closed-form memory", "dot", "closed-form"], ["replay_same_memory", "same memory spent on saved drawings", "sparse", "same memory"], ["old", "old system, 20 saved drawings each", "dash", "old system"],
+const LSER = [["final", "omnilearn", "main", "omnilearn"], ["final_v1size", "omnilearn, earlier base", "solid2", "earlier base"], ["ridge", "closed-form memory", "dot", "closed-form"], ["replay_same_memory", "same memory spent on saved drawings", "sparse", "same memory"], ["old", "old system, 20 saved drawings each", "dash", "old system"],
   ["saved_only", "trained on 20 saved drawings each", "dash2", "saved only"], ["plain_saved", "ordinary network practising on 20 saved each", "dash3", "ordinary + saved"], ["plain", "ordinary network", "thin", "ordinary"]];
 function skGap(p) { const d = Math.abs(p.ceiling.acc - p.final.acc); return d < 0.05 ? "the same as" : d <= 1 ? "within a point of" : `${d.toFixed(1)} points from`; }
 const f1 = v => esc(Number(v).toFixed(1));
@@ -447,15 +451,16 @@ function renderLong() {
   $("gLook").classList.toggle("on", LG === "lookalike"); $("gRand").classList.toggle("on", LG === "random");
   $("gLook").setAttribute("aria-pressed", LG === "lookalike"); $("gRand").setAttribute("aria-pressed", LG === "random");
   const gap = (c60 - f[60]).toFixed(1);
-  $("longLead").innerHTML = `After 60 lessons it gets <b>${f1(f[60])}%</b> with no drawings kept. That is ${esc(gap)} points under one network retrained on every drawing at once (${f1(c60)}%), which keeps every drawing and breaks the rules.` +
-    (rs ? ` A network given the same memory for saved drawings gets ${f1(rs.acc[60])}%, and the old system got ${f1(g.old.acc[60])}%.` : ` The old system got ${f1(g.old.acc[60])}%.`);
+  const fv = g.final_v1size;
+  $("longLead").innerHTML = `After 60 lessons it gets <b>${f1(f[60])}%</b> with no drawings kept. That is ${esc(gap)} points under one network retrained on every drawing at once on the same base (${f1(c60)}%), which keeps every drawing and breaks the rules.` +
+    (rs && fv ? ` On the earlier, smaller base, where the fair rival was run, omnilearn got ${f1(fv.acc[60])}% and a network given the same memory for saved drawings got ${f1(rs.acc[60])}%. The old system got ${f1(g.old.acc[60])}%.` : rs ? ` A network given the same memory for saved drawings gets ${f1(rs.acc[60])}%, and the old system got ${f1(g.old.acc[60])}%.` : ` The old system got ${f1(g.old.acc[60])}%.`);
   $("longNote").textContent = LG === "lookalike" ? "Look-alike lessons put doodles that look alike in the same lesson, which is the harder case for telling lessons apart." : "Random lessons put five random kinds of doodle together.";
   drawLong();
   const p = LR.proof3, rows = [["final", "main"], ["ceiling", "ceil"], ["old", ""], ["plain_saved", ""], ["plain", ""]].filter(([k]) => p[k]);
   $("skLead").innerHTML = `Handwritten digits, then clothing photos, then doodles, then spoken digits. After all four it gets <b>${f1(p.final.acc)}%</b>, ${skGap(p)} retraining one network on all four at once (${f1(p.ceiling.acc)}%), with no examples kept. The ordinary network ends at ${f1(p.plain.acc)}%.`;
   $("skBars").innerHTML = `<div class="bt">After all four skills</div>` + rows.map(([k, cls]) => `<div class="bar ${cls}"><span>${esc(p[k].label)}</span><span class="t"><i style="width:${+p[k].acc}%"></i></span><span class="v">${f1(p[k].acc)}%</span></div>`).join("");
   $("skPer").innerHTML = `<div class="bt">Each skill: omnilearn (solid) and retraining on everything (striped)</div>` + p.skills.map((s, i) => `<div class="pairrow"><span>${esc(s)}</span><div class="two"><div><span class="t"><i style="width:${+p.final.per_skill[i]}%"></i></span><span>${f1(p.final.per_skill[i])}%</span></div><div class="c"><span class="t"><i style="width:${+p.ceiling.per_skill[i]}%"></i></span><span>${f1(p.ceiling.per_skill[i])}%</span></div></div></div>`).join("");
-  $("longFoot").textContent = LR.note && /5 seeds|five seeds/i.test(LR.note) ? LR.note : "Held-out drawings. The curves are one run (seed 0); the points at lessons 30 and 60 for retraining and for the same-memory network are averages over several runs. A check over 5 seeds is in progress.";
+  $("longFoot").textContent = LR.note && /5 seeds|five seeds/i.test(LR.note) ? LR.note : "Held-out drawings. The curves are one run (seed 0); the points at lessons 30 and 60 are averages over several runs. The main omnilearn line and retraining use the newest base network; the other lines were run earlier, mostly on smaller bases, so compare them with the faint omnilearn line. A check over 5 seeds is in progress.";
 }
 function drawLong() {
   const svg = $("longChart"), W = svg.clientWidth || 800, sm = W < 600, H = 360, l = 40, r = sm ? 124 : Math.min(300, W * .36), t = 14, b = 30;
@@ -463,7 +468,7 @@ function drawLong() {
   let s = [0, 25, 50, 75, 100].map(v => `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`).join("");
   s += [1, 10, 20, 30, 40, 50, 60].map(v => `<text x="${X(v)}" y="${H - 8}" text-anchor="middle">${v === 1 && !sm ? "lesson 1" : v}</text>`).join("");
   const sty = { main: 'stroke="var(--ink)" stroke-width="4"', dot: 'stroke="var(--ink2)" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"', dash: 'stroke="var(--ink2)" stroke-width="2.2" stroke-dasharray="8 5"',
-    dash2: 'stroke="var(--ink3)" stroke-width="2" stroke-dasharray="3 3"', sparse: 'stroke="var(--ink2)" stroke-width="2.5"', dash3: 'stroke="var(--ink3)" stroke-width="2" stroke-dasharray="10 3 2 3"', thin: 'stroke="var(--ink3)" stroke-width="1.6"' };
+    dash2: 'stroke="var(--ink3)" stroke-width="2" stroke-dasharray="3 3"', sparse: 'stroke="var(--ink2)" stroke-width="2.5"', solid2: 'stroke="var(--ink)" stroke-width="1.6" opacity=".55"', dash3: 'stroke="var(--ink3)" stroke-width="2" stroke-dasharray="10 3 2 3"', thin: 'stroke="var(--ink3)" stroke-width="1.6"' };
   const labs = [];
   for (const [k, name, st, short] of LSER) { const ser = g[k]; if (!ser) continue;
     const kx = Object.keys(ser.acc).map(Number).sort((p, q) => p - q);
@@ -629,7 +634,7 @@ let pad;
 function bind() {
   pad = Pad($("pad"), {
     onImageCleared: () => leaveQuiz(),
-    onChange: k => { lastInteract = performance.now(); if (k === "start") { leaveQuiz(); $("padEmpty").hidden = true; } requestSee(); }
+    onChange: k => { lastInteract = performance.now(); penDown = k !== "end"; if (k === "start") { leaveQuiz(); $("padEmpty").hidden = true; } requestSee(); }
   });
   $("undo").onclick = () => { if (mode === "quiz") { pad.clear(); leaveQuiz(); } else pad.undo(); $("padEmpty").hidden = !!pad.strokes.length; requestSee(); };
   $("clear").onclick = () => { pad.clear(); leaveQuiz(); $("padEmpty").hidden = false; requestSee(); };
