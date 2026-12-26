@@ -1,7 +1,7 @@
 /* omnilearn app core: wraps the engine (engine.js, owned by the integrator) with what the app needs on top.
  * Runs inside a Web Worker (built as a blob by host.js) or, if workers are unavailable, on the page itself.
  * Everything here is real: no numbers are made up.
- *   - the quiz history after every change, for the charts (both the answering head and the closed-form memory)
+ *   - the quiz history after every change, for the charts
  *   - teaching from a person's drawings (own lessons, one-drawing corrections) and exact forgetting of them
  *   - what is kept: numbers stored by the per-thing summaries and the per-lesson experts
  */
@@ -43,7 +43,6 @@
     function see(f) {
       if (!E.classes().length) return { empty: true };
       const r = { predict: E.predict(f, 1000), lessons: E.lessonScores(f), plain: E.plainPredict(f, 3), replay: E.replayPredict ? E.replayPredict(f, 3) : [], base: Array.from(f) };
-      try { const m = E.predict(f, 1, "ridge")[0]; if (m) r.memory = m; } catch (e) { }
       return r;
     }
     const api = {

@@ -1,5 +1,5 @@
 globalThis.window = globalThis; globalThis.atob = s => Buffer.from(s, "base64").toString("binary");
-require("./app_data.js"); const OE = require("./engine.js");
+require(process.env.DATA || "./app_data.js"); const OE = require("./engine.js");
 (async () => {
   const t0 = Date.now(); const E = await OE.load(window.OMNI_DATA); console.log("load ms", Date.now() - t0);
   // base check vs python

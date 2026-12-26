@@ -278,10 +278,9 @@ function setAnswer(r) {
     why.textContent = S && S.lessons.length ? "Draw something, or press Quiz me." : "It hasn't been taught anything.";
     $("plainWord").textContent = "…"; $("plainWhy").textContent = PLAIN_WHY;
     $("replayWord").textContent = "…"; $("replayWhy").textContent = REPLAY_WHY;
-    $("fb").hidden = true; $("alt").hidden = true; return;
+    $("fb").hidden = true; return;
   }
   const top = r.predict[0], c = colorOf(top.lesson);
-  const alt = $("alt"); if (r.memory) { alt.hidden = false; alt.innerHTML = `For comparison, the closed-form memory says <b>${esc(r.memory.label)}</b>.`; } else alt.hidden = true;
   ans.classList.remove("idle"); ans.style.setProperty("--c", c); ans.style.setProperty("--on", onColor(c));
   if (w.textContent !== top.label) { w.textContent = top.label; ans.classList.remove("pop"); void ans.offsetWidth; ans.classList.add("pop"); }
   w.className = "word"; requestAnimationFrame(() => { fit(w, innerWidth < 640 ? 54 : 66, 22); fit($("plainWord"), 30, 16); fit($("replayWord"), 30, 16); });
@@ -302,7 +301,7 @@ function setAnswer(r) {
     $("fb").hidden = !pad.strokes.length;
   }
 }
-const PLAIN_WHY = "Retrained on each new lesson, keeps nothing.", REPLAY_WHY = "Keeps 60 real drawings of each thing and practises on them.";
+const PLAIN_WHY = "Retrained on each new lesson, keeps nothing.", REPLAY_WHY = "Keeps 93 saved drawings of each thing and practises on them.";
 function fit(el, max, min) { el.style.fontSize = max + "px"; let s = max; while (s > min && el.scrollWidth > el.clientWidth + 1) { s -= 2; el.style.fontSize = s + "px"; } }
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const a = w => (/^[aeiou]/i.test(w) ? "an " : "a ") + w;
@@ -385,12 +384,13 @@ function renderMemory() {
     const firstL = H.find(h => h.kind === "pack");
     const fl = firstL ? last.lessons.find(x => x.lesson === firstL.lesson) : null;
     figs.push([pct(last.overall.omni), `omnilearn on every lesson so far`, "var(--ink)"]);
-    figs.push([pct(last.overall.replay || 0), `network with saved drawings, about the same memory`, "var(--ink2)"]);
+    figs.push([pct(last.overall.replay || 0), `network with saved drawings, about as many stored numbers`, "var(--ink2)"]);
     figs.push([pct(last.overall.plain), `ordinary network on the same quiz`, "var(--ink3)"]);
     if (fl && H.length > 1) figs.push([pct(fl.omni), `on the first lesson, ${fl.lesson}, today. Saved drawings ${pct(fl.replay || 0)}, ordinary ${pct(fl.plain)}`, colorOf(fl.lesson)]);
   }
-  if (S.stats.classes) { const worth = S.stats.omniDrawingsWorth != null ? S.stats.omniDrawingsWorth : S.kept.total * 4 / 784;
-    figs.push([String(Math.round(worth / S.stats.classes)), `drawings' worth of numbers kept per thing. The network with saved drawings keeps ${S.stats.replayK || 60} real drawings per thing`, "var(--ink)"], ["0", `drawings kept by omnilearn, out of ${S.stats.drawingsSeen.toLocaleString()} seen`, "var(--ink)"]); }
+  if (S.stats.classes) { const st = S.stats, per = v => Math.round(v / st.classes).toLocaleString();
+    if (st.omniNumbers != null && st.replayNumbers != null) figs.push([per(st.omniNumbers), `numbers kept per thing by omnilearn, in place of drawings. The network with saved drawings keeps ${per(st.replayNumbers)}: ${st.replayK} saved drawings per thing`, "var(--ink)"]);
+    figs.push(["0", `drawings kept by omnilearn, out of ${st.drawingsSeen.toLocaleString()} seen`, "var(--ink)"]); }
   $("figs").innerHTML = figs.map(([b, s, c, w]) => `<div class="fig ${w || ""}" style="--c:${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
   drawChart(); renderMaps();
 }
