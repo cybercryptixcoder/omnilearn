@@ -23,10 +23,10 @@ rows, seed 0, through the wrapper `sf_pre.py` (statfuse unchanged, predict retur
 |---|---|---|---|---|
 | **base v1_mlp_2m (128, base stream's newest)** | **Gaussians + experts** | **28.8** | **77.6 / 69.8 / 60.1 (65.1)** | **77.5 / 66.1 / 59.7 (60.1)** |
 | base v1b (128) | Gaussians + experts | 28.8 | 77.3 / 68.7 / 58.8 (63.9) | 76.7 / 64.8 / 58.3 (58.8) |
-| v1 multi + v1b multi, sqrt, PCA to 256 | Gaussians + experts | ~51 | – / – / 57.8 (63.3) | – / – / 57.2 (57.7) |
+| v1 multi + v1b multi, sqrt, PCA to 256 | Gaussians + experts | ~57 | – / – / 57.8 (63.3) | – / – / 57.2 (57.7) |
 | v1 multi + v1b multi, sqrt, PCA to 128 | Gaussians + experts | 28.8 | 73.2 / 64.3 / 54.4 (59.9) | 73.5 / 60.9 / 54.0 (54.5) |
-| v1 multi + v1b multi (1280) | my Gaussian head on random features, D=4096 | 168 (257 counting the random layer and second base) | 78.2 / 68.3 / 58.0 (64.4) | 78.0 / 65.1 / 58.0 (58.6) |
-| base v1_mlp_2m (128) | my Gaussian head on random features, D=4096 | 168 | 77.5 / 68.1 / 57.7 (64.2) | 77.9 / 65.1 / 57.7 (58.3) |
+| v1 multi + v1b multi (1280) | my Gaussian head on random features, D=4096 | 164 (257 counting the random layer and second base) | 78.2 / 68.3 / 58.0 (64.4) | 78.0 / 65.1 / 58.0 (58.6) |
+| base v1_mlp_2m (128) | my Gaussian head on random features, D=4096 | 164 | 77.5 / 68.1 / 57.7 (64.2) | 77.9 / 65.1 / 57.7 (58.3) |
 
 What this means:
 - **Recommended for the system: base v1_mlp_2m + compact Gaussians + experts: 60.1% at lesson 60, router 65.1%, no
