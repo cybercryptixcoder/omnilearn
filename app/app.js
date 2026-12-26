@@ -212,7 +212,7 @@ function renderTrace(r) {
     setAnswer(null); return;
   }
   const lp = new Map(r.lessons.map(x => [x.lesson, x.p])), top = r.predict[0], win = top.lesson;
-  const narrow = innerWidth < 720, maxRows = narrow ? 5 : 7;
+  const narrow = innerWidth < 640, maxRows = narrow ? 5 : 7;
   let shown = S.lessons;
   let others = [];
   if (S.lessons.length > maxRows) {
@@ -258,7 +258,7 @@ function setAnswer(r) {
   const top = r.predict[0], c = colorOf(top.lesson);
   ans.classList.remove("idle"); ans.style.setProperty("--c", c); ans.style.setProperty("--on", onColor(c));
   if (w.textContent !== top.label) { w.textContent = top.label; ans.classList.remove("pop"); void ans.offsetWidth; ans.classList.add("pop"); }
-  w.className = "word"; requestAnimationFrame(() => { fit(w, innerWidth < 720 ? 54 : 66, 22); fit($("plainWord"), 38, 18); });
+  w.className = "word"; requestAnimationFrame(() => { fit(w, innerWidth < 640 ? 54 : 66, 22); fit($("plainWord"), 38, 18); });
   const p0 = r.plain[0];
   $("plainWord").textContent = p0 ? p0.label : "…";
   if (r.qi && r.qi === quizItem) {
