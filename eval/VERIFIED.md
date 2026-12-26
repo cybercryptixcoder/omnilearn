@@ -19,6 +19,10 @@ The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_
   memory on that base: 48.1% (network on 44 saved rows/cat) and 48.8% (Dec 26 experts + router). Ceiling on that base
   (network retrained on everything, seed 0): 61.6%. So it is within 1.5 points of retraining on everything while
   keeping no drawings.
+- **Highest verified number: Gaussians + experts on the base stream's residual base (res_mlp), 63.3% (look-alike) /
+  62.9% (random) at lesson 60**, 63.8% on validation rows, 29 drawings' worth per category. Replay at the same memory
+  on that base: 51.6%. Ceiling there: 64.6%. Caveat: that base has 776k weights, about 3x v1's cost in the browser
+  (~160 ms per drawing in node); v1_mlp_2m above is the same size and cost as v1.
 - **The old ceiling (50.4%) was under-trained.** Trained wider and longer (picked on validation rows) the network
   retrained on everything reaches **55.8% ± 0.2** at lesson 60 (7 runs). Any claim "beats retraining on everything"
   that used 50.4% has to be restated against 55.8% on the same features.
@@ -97,6 +101,17 @@ The one consistent table is `CONSISTENT_TABLE.md` (rebuild: `python3 consistent_
   (3 seeds each); lesson 30: 68.3% / 68.2%. Validation rows (seed 0): 60.5%.
 - Equal memory on the same base: network on 44 saved rows/cat 48.1% (3 seeds), Dec 26 experts + router 48.8% (seed 0).
 - Ceiling on the same base (retrained on everything, 1024 wide, seed 0): 61.6%.
+
+### 6c. Residual base res_mlp (base stream) and Gaussians + experts on it. CONFIRMED, bigger base
+- Leak check: config real=True, synth=[], base categories only; 776,288 weights (the base stream's findings say so);
+  I rebuilt features from the saved weights with their ResBase class and they match the shared file (max diff 0.0009).
+- Statistics head D=2048: 57.6% at lesson 60 (4 runs). Gaussians + experts: **63.3% ± 0.1 look-alike, 62.9% random**
+  (3 seeds each), lesson 30 71.1% / 71.0%; validation rows 63.8%.
+- Equal memory (network on 44 saved rows/cat): 51.6% (3 seeds). Ceiling (retrained on everything, seed 0): 64.6%.
+
+### 6d. Ridge router (D=6144) on the plain 128 numbers of base v1: 52.1%. CONFIRMED
+- 6 runs, 52.1% at lesson 60. Memory ~690 drawings' worth per category; the tuned ceiling on the same numbers is 55.8%
+  and replay at that memory would keep most of the data, so this is not a fair memory win.
 
 ### 7. Landscape stream
 - Retracted its own "grow the features" wins after finding their stored generators were as big as the raw data. Its

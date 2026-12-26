@@ -25,6 +25,11 @@ ROWS = [  # label, results dir, feats tag, k
     ("Network trained on 44 saved drawings/cat (= memory of Gaussians + experts)", "baselines/saved_only", "v1_mlp_2m", 44),
     ("Experts + router on 44 saved drawings/cat", "baselines/ref_experts", "v1_mlp_2m", 44),
     ("Gaussians + experts", "statfuse", "v1_mlp_2m", 0),
+    ("-- residual base res_mlp (776k weights, about 3x v1's browser cost) --", None, None, None),
+    ("Big network retrained on everything (ceiling)", "baselines/big", "res_mlp", 0),
+    ("Statistics head, D=2048", "analytic_rf", "res_mlp", 0),
+    ("Network trained on 44 saved drawings/cat (= memory of Gaussians + experts)", "baselines/saved_only", "res_mlp", 44),
+    ("Gaussians + experts", "statfuse", "res_mlp", 0),
 ]
 def cell(v):
     if not v: return "–"

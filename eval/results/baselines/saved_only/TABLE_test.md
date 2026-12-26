@@ -1,4 +1,4 @@
-# omnibench: saved_only.py  (split=test, feats=v1_mlp_2m.pt)
+# omnibench: saved_only.py  (split=test, feats=res_mlp.pt)
 
 Mean accuracy over seeds with 95% interval. Delta = paired difference vs that baseline on the same seeds.
 
@@ -6,10 +6,10 @@ Mean accuracy over seeds with 95% interval. Delta = paired difference vs that ba
 
 | groups | saved/cat | lesson | seeds | this learner | plain | class means | shared-covariance LDA | plain+saved | saved only | experts+router (repo) | big (ceiling) | delta vs best rule-abiding baseline |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| lookalike | 44 | 1 | 3 | **86.3±3.4** | – | – | – | – | 86.3±3.4 | – | – | +0.0±0.0 vs saved_only |
-| lookalike | 44 | 10 | 3 | **66.3±9.0** | – | – | – | – | 66.3±9.0 | – | – | +0.0±0.0 vs saved_only |
-| lookalike | 44 | 30 | 3 | **57.2±5.4** | – | – | – | – | 57.2±5.4 | – | – | +0.0±0.0 vs saved_only |
-| lookalike | 44 | 60 | 3 | **48.1±0.3** | – | – | – | – | 48.1±0.3 | – | – | +0.0±0.0 vs saved_only |
+| lookalike | 44 | 1 | 3 | **86.9±3.6** | – | – | – | – | 86.9±3.6 | – | – | +0.0±0.0 vs saved_only |
+| lookalike | 44 | 10 | 3 | **69.5±7.6** | – | – | – | – | 69.5±7.6 | – | – | +0.0±0.0 vs saved_only |
+| lookalike | 44 | 30 | 3 | **60.2±4.1** | – | – | – | – | 60.2±4.1 | – | – | +0.0±0.0 vs saved_only |
+| lookalike | 44 | 60 | 3 | **51.6±0.2** | – | – | – | – | 51.6±0.2 | – | – | +0.0±0.0 vs saved_only |
 
 ## Audit (measured by the harness)
 
