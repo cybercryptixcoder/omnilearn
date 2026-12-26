@@ -1,0 +1,8 @@
+feat time 393.24066710472107
+['orig'] ['orig'] 0.5717
+['orig', 'flip'] ['orig'] 0.5678
+['orig', 'flip'] ['orig', 'flip'] 0.5804
+['orig', 'sl', 'sr'] ['orig'] 0.5703
+['orig', 'flip', 'sl', 'sr'] ['orig'] 0.5697
+['orig', 'flip', 'sl', 'sr'] ['orig', 'flip', 'sl', 'sr'] 0.5802
+['orig', 'flip', 'sl', 'sr'] ['orig', 'flip'] 0.5788

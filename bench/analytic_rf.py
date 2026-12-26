@@ -3,7 +3,8 @@ Keeps NO drawings: only a D x D sum of feature outer products and a D x classes 
 (fixed size; a lesson's update is exact and costs the same every time). Result is identical to training this
 linear head on all data ever seen at once, so it cannot forget. Known technique (RanPAC 2023, ACIL 2022)."""
 import torch
-D, LAM = 2048, 1.0
+import os
+D, LAM = int(os.environ.get("RF_D", 2048)), float(os.environ.get("RF_LAM", 1.0))
 class Analytic:
     def __init__(s, ncls, dim):
         g = torch.Generator().manual_seed(0); s.P = torch.randn(dim, D, generator=g) / dim ** 0.5

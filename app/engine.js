@@ -38,6 +38,49 @@
   function gauss(r) { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
   const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
+  // ---------- frozen base, graph form (any conv k/stride/pad, folded BatchNorm, residual add, relu, 2x2 max pool, mean) ----------
+  function makeGraphBase(B, mean, std) {
+    const W = {}; for (const k in B.w) W[k] = { d: f16(B64(B.w[k].d)), s: B.w[k].shape };
+    function conv(t, op) {
+      const w = W[op.w + ".w"], b = W[op.w + ".b"].d, [co, ci, K] = w.s, wd = w.d, { C, H } = t, s = op.s, p = op.p;
+      const Ho = Math.floor((H + 2 * p - K) / s) + 1, HH = H * H, HoHo = Ho * Ho, x = t.d, y = new Float32Array(co * HoHo);
+      for (let o = 0; o < co; o++) {
+        const yo = o * HoHo; y.fill(b[o], yo, yo + HoHo);
+        for (let c = 0; c < ci; c++) {
+          const xc = c * HH, wb = (o * ci + c) * K * K;
+          for (let ky = 0; ky < K; ky++) for (let kx = 0; kx < K; kx++) {
+            const wv = wd[wb + ky * K + kx]; if (wv === 0) continue;
+            for (let i = 0; i < Ho; i++) {
+              const yi = i * s + ky - p; if (yi < 0 || yi >= H) continue;
+              const xr = xc + yi * H, yr = yo + i * Ho;
+              if (s === 1) { const j0 = Math.max(0, p - kx), j1 = Math.min(Ho, H + p - kx), off = kx - p; for (let j = j0; j < j1; j++) y[yr + j] += wv * x[xr + j + off]; }
+              else for (let j = 0; j < Ho; j++) { const xj = j * s + kx - p; if (xj >= 0 && xj < H) y[yr + j] += wv * x[xr + xj]; }
+            }
+          }
+        }
+      }
+      return { C: co, H: Ho, d: y };
+    }
+    return function features(px) {
+      const T = { x: { C: 1, H: 28, d: px } };
+      for (const op of B.ops) {
+        if (op.op === "conv") T[op.out] = conv(T[op.in], op);
+        else if (op.op === "relu") { const t = T[op.in], d = new Float32Array(t.d.length); for (let i = 0; i < d.length; i++) d[i] = t.d[i] > 0 ? t.d[i] : 0; T[op.out] = { C: t.C, H: t.H, d }; }
+        else if (op.op === "add") { const a = T[op.a], b = T[op.b], d = new Float32Array(a.d.length); for (let i = 0; i < d.length; i++) d[i] = a.d[i] + b.d[i]; T[op.out] = { C: a.C, H: a.H, d }; }
+        else if (op.op === "maxpool2") { const t = T[op.in], H = t.H, h = H >> 1, d = new Float32Array(t.C * h * h);
+          for (let c = 0; c < t.C; c++) for (let i = 0; i < h; i++) for (let j = 0; j < h; j++) { const q = c * H * H + 2 * i * H + 2 * j; d[c * h * h + i * h + j] = Math.max(t.d[q], t.d[q + 1], t.d[q + H], t.d[q + H + 1]); }
+          T[op.out] = { C: t.C, H: h, d }; }
+        else if (op.op === "gap") { const t = T[op.in], HH = t.H * t.H, f = new Float32Array(t.C);
+          for (let c = 0; c < t.C; c++) { let s = 0; for (let i = 0; i < HH; i++) s += t.d[c * HH + i]; f[c] = s / HH; } T[op.out] = { f }; }
+        else if (op.op === "gmp") { const t = T[op.in], HH = t.H * t.H, f = new Float32Array(t.C);
+          for (let c = 0; c < t.C; c++) { let s = -Infinity; for (let i = 0; i < HH; i++) if (t.d[c * HH + i] > s) s = t.d[c * HH + i]; f[c] = s; } T[op.out] = { f }; }
+        else if (op.op === "cat") { const parts = op.ins.map(k => T[k].f), f = new Float32Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parts) { f.set(p, o); o += p.length; } T[op.out] = { f }; }
+        else if (op.op === "out") { const f = T[op.in].f, g = new Float32Array(f.length); for (let c = 0; c < f.length; c++) g[c] = (f[c] - mean[c]) / std[c]; return g; }
+      }
+      throw new Error("base graph has no output");
+    };
+  }
+
   // ---------- frozen base: generic conv runner (3x3 conv pad 1 + ReLU, 2x2 max pool, global mean) ----------
   function makeBase(B, mean, std) {
     const W = {};
@@ -190,9 +233,9 @@
 
   // ---------- the engine ----------
   async function load(data, opt = {}) {
-    const Dm = opt.D || 1024, LAMBDA = opt.lambda || 10, REF_N = opt.refN || 150, TEMP = opt.temp || 12;
+    const Dm = opt.D || 1024, MODE = opt.mode || "ridge", LAMBDA = opt.lambda || (MODE === "lda" ? 1 : (K => 300 / Math.sqrt(K))), REF_N = opt.refN || 150, TEMP = opt.temp || 18;
     const mean = f32(B64(data.mean)), std = f32(B64(data.std)), dim = data.dim || 128;
-    const baseFeatures = makeBase(data.base, mean, std);
+    const baseFeatures = data.base.ops ? makeGraphBase(data.base, mean, std) : makeBase(data.base, mean, std);
     const nc = data.cats.length;
     const teachF = f16(B64(data.teachF)), quizF = f16(B64(data.quizF));
     const quizImgs = unpack4(B64(data.quizI), nc * data.quiz), thumbImgs = unpack4(B64(data.thumbI), nc * data.thumbs);
@@ -208,8 +251,8 @@
     }
     // memory: upper triangle of G, plus per-category sums. Nothing else about past drawings is kept.
     const G = new Float64Array(Dm * Dm);
-    let classes = [], lessons = [], W = null, updates = 0, drawingsSeen = 0; // W: Dm x K (row-major by j then k)
-    const plain = PlainNet(dim, 128, 512, 7);
+    let classes = [], lessons = [], W = null, bias = null, updates = 0, drawingsSeen = 0, plainSlots = 0; // W: Dm x K (row-major by j then k)
+    let plain = PlainNet(dim, 128, 512, 7);
     const listeners = [];
     function emit(ev) { for (const f of listeners) try { f(ev); } catch (e) { } }
 
@@ -223,14 +266,22 @@
     }
     function solve() {
       const K = classes.length; if (!K) { W = null; return; }
-      const A = new Float64Array(Dm * Dm);
-      for (let i = 0; i < Dm; i++) { const ri = i * Dm; for (let j = i; j < Dm; j++) { const v = G[ri + j]; A[ri + j] = v; A[j * Dm + i] = v; } A[ri + i] += LAMBDA; }
+      const A = new Float64Array(Dm * Dm), lam = typeof LAMBDA === "function" ? LAMBDA(K) : LAMBDA;
+      for (let i = 0; i < Dm; i++) { const ri = i * Dm; for (let j = i; j < Dm; j++) { const v = G[ri + j]; A[ri + j] = v; A[j * Dm + i] = v; } A[ri + i] += lam; }
+      W = new Float32Array(Dm * K); bias = new Float32Array(K);
+      if (MODE === "lda") { // shared within-category scatter: Sw = G - sum_c S_c S_c^T / n_c, then Gaussian classifier with equal priors
+        for (const c of classes) { const s = c.sum, inv = 1 / c.wn;
+          for (let i = 0; i < Dm; i++) { const si = s[i] * inv; if (!si) continue; const ri = i * Dm; for (let j = 0; j < Dm; j++) A[ri + j] -= si * s[j]; } }
+        if (!cholesky(A, Dm)) throw new Error("scatter matrix not positive definite");
+        for (let k = 0; k < K; k++) { const c = classes[k], mu = c.sum.map(v => v / c.wn), x = cholSolve(A, Dm, mu); let q = 0;
+          for (let j = 0; j < Dm; j++) { W[j * K + k] = x[j]; q += x[j] * mu[j]; } bias[k] = -0.5 * q; }
+        return;
+      }
       if (!cholesky(A, Dm)) throw new Error("memory matrix not positive definite");
-      W = new Float32Array(Dm * K);
       for (let k = 0; k < K; k++) { const x = cholSolve(A, Dm, classes[k].sum); for (let j = 0; j < Dm; j++) W[j * K + k] = x[j]; }
     }
     function scores(f) {
-      const K = classes.length, h = expand(f), s = new Float64Array(K);
+      const K = classes.length, h = expand(f), s = Float64Array.from(bias);
       for (let j = 0; j < Dm; j++) { const hj = h[j]; if (!hj) continue; const o = j * K; for (let k = 0; k < K; k++) s[k] += hj * W[o + k]; }
       return s;
     }
@@ -242,17 +293,17 @@
       const plainX = [], plainY = [];
       for (const it of items) {
         let c = classes.find(c => c.label === it.label);
-        if (!c) { c = { label: it.label, lesson: lessonName, sum: new Float64Array(Dm), n: 0, w: 0, source: lesson.source, images: [] }; classes.push(c); }
+        if (!c) { c = { label: it.label, lesson: lessonName, sum: new Float64Array(Dm), n: 0, wn: 0, w: 0, source: lesson.source, images: [], pi: plainSlots++ }; classes.push(c); }
         const H = it.feats.map(expand), w = REF_N / Math.max(H.length, 1) * (o.weight || 1); // every category counts the same
         addToMemory(H, w);
         for (const h of H) for (let j = 0; j < Dm; j++) c.sum[j] += w * h[j];
-        c.n += H.length; c.w = w; if (it.images) c.images.push(...it.images.slice(0, 8));
+        c.n += H.length; c.wn += w * H.length; c.w = w; if (it.images) c.images.push(...it.images.slice(0, 8));
         lesson.labels.push(it.label); lesson.examples += H.length; drawingsSeen += H.length;
-        const ci = classes.indexOf(c); for (const f of it.feats) { plainX.push(f); plainY.push(ci); }
+        for (const f of it.feats) { plainX.push(f); plainY.push(c.pi); }
         if (o.yield) await new Promise(r => setTimeout(r, 0));
       }
       const t1 = now(); solve(); const t2 = now();
-      plain.grow(classes.length); plain.train(plainX, plainY, o.plainSteps || 150);
+      plain.grow(plainSlots); plain.train(plainX, plainY, o.plainSteps || 150);
       updates++; lessons.push(lesson); lesson.ms = { memory: t1 - t0, solve: t2 - t1, plain: now() - t2 };
       emit({ type: "teach", lesson }); return lesson;
     }
@@ -270,7 +321,7 @@
     function plainPredict(f, top = 5) {
       if (!classes.length) return [];
       const p = plain.probs(f);
-      return Array.from(p, (v, k) => ({ label: classes[k].label, lesson: classes[k].lesson, p: v, k })).sort((a, b) => b.p - a.p).slice(0, top);
+      return classes.map((c, k) => ({ label: c.label, lesson: c.lesson, p: p[c.pi], k })).sort((a, b) => b.p - a.p).slice(0, top);
     }
     // exact unlearning: subtract that category's contribution (needs its drawings again; the app re-reads them)
     function forget(label, feats) {
@@ -307,7 +358,7 @@
           if (!feats) { const c = classes[ci]; if (c.quiz) feats = c.quiz; else continue; }
           for (const f of feats) {
             row.n++; if (predict(f, 1)[0].k === ci) row.omni++;
-            const pp = plain.probs(f); let b = 0; for (let k = 1; k < pp.length; k++) if (pp[k] > pp[b]) b = k; if (b === ci) row.plain++;
+            const pp = plain.probs(f); let b = 0; for (let k = 1; k < pp.length; k++) if (pp[k] > pp[b]) b = k; if (b === classes[ci].pi) row.plain++;
           }
         }
         if (row.n) { res.overall.omni += row.omni; res.overall.plain += row.plain; res.overall.n += row.n; row.omni /= row.n; row.plain /= row.n; res.lessons.push(row); }
@@ -320,7 +371,7 @@
       const opts = variations ? JITTER : [{}];
       return opts.map(o => { const img = rasterize(strokes, o); return { img, f: baseFeatures(img) }; });
     }
-    function reset() { G.fill(0); classes = []; lessons = []; W = null; updates = 0; drawingsSeen = 0; emit({ type: "reset" }); }
+    function reset() { G.fill(0); plainSlots = 0; plain = PlainNet(dim, 128, 512, 7); classes = []; lessons = []; W = null; updates = 0; drawingsSeen = 0; emit({ type: "reset" }); }
     return {
       dim, D: Dm, lambda: LAMBDA, packs, rasterize, features: baseFeatures, drawingFeatures, expand,
       teach, teachPack, predict, lessonScores, plainPredict, quiz, forget, forgetPackLabel, reset,
